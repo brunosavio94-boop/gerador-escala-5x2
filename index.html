@@ -56,7 +56,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.verdict{order:-1}}
-.board{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.board{border:1px solid var(--line);border-radius:10px;overflow:clip}
 .bhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
 .bhead h2{font-size:22px}
 .bhead .acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -106,16 +106,16 @@ table.g{border-collapse:collapse;font-size:13px;width:max-content;min-width:100%
 <p style="margin:0 0 8px"><strong>Tenha em mãos:</strong> nome e horário de cada funcionário, quantas pessoas a empresa precisa por dia, férias e afastamentos do mês, os feriados da sua cidade e se existe convenção ou acordo coletivo da sua categoria.</p>
 <ol style="margin:0 0 8px;padding-left:22px">
 <li><strong>Troque o exemplo.</strong> O gerador abre com uma loja fictícia de 4 funcionários. Substitua pelos dados da sua empresa.</li>
-<li><strong>Preencha a empresa:</strong> nome, CNPJ, a data de início da escala (a primeira na regra nova começa em 16/12/2026; nos meses seguintes, dia 1º), responsável, se é comércio e se tem acordo coletivo. Deixe ligado o 8h24 por dia, que vale até 15/12/2027 sem acordo coletivo.</li>
+<li><strong>Preencha a empresa:</strong> nome, CNPJ, a data de início da escala (a primeira na regra nova começa em 16/12/2026; nos meses seguintes, dia 1º), responsável, se é comércio e se tem acordo coletivo. Sem acordo coletivo, o 8h24 por dia vale até 15/12/2027 pela liminar do STF, que ainda vai a julgamento no Plenário.</li>
 <li><strong>Informe quantas pessoas precisa por dia.</strong> É com esse número que o gerador confere se algum dia fica descoberto.</li>
 <li><strong>Cadastre a equipe:</strong> nome, função, sexo, entrada, saída e intervalo. Se houver, marque folga fixa, dia em que a pessoa não pode trabalhar e férias ou afastamentos.</li>
 <li><strong>Diga quem não pode folgar junto</strong>, como os dois caixas. O gerador nunca coloca essas duplas de folga no mesmo dia.</li>
 <li><strong>Confira os feriados.</strong> Os nacionais já vêm prontos. Acrescente os da sua cidade e marque se a empresa abre ou fecha.</li>
 <li><strong>Clique em "Gerar escala"</strong> e leia o quadro de conferência. "Tudo certo" significa que a escala atende às regras conferidas. Se houver aviso, ele mostra o problema e o nome do funcionário.</li>
-<li><strong>Ajuste se quiser:</strong> toque num dia para trocar entre T, F, FE e AF. A conferência refaz na hora.</li>
-<li><strong>Imprima ou baixe:</strong> "Versão para impressão" para o quadro e "Baixar para Excel" para guardar.</li>
+<li><strong>Ajuste se quiser:</strong> toque num dia para trocar entre T, F, FE e AF. A conferência refaz na hora, e a troca fica salva para o mês seguinte considerar.</li>
+<li><strong>Imprima ou baixe:</strong> "Versão para impressão" para o quadro e "Baixar CSV para Excel" para guardar.</li>
 </ol>
-<p style="margin:0;color:var(--mut);font-size:14px">No mês seguinte, troque o mês e clique em "Gerar escala": a equipe continua salva. Dúvidas: WhatsApp (86) 99857-4380.</p>
+<p style="margin:0;color:var(--mut);font-size:14px">No mês seguinte, troque o mês e clique em "Gerar escala": a equipe e a escala anterior continuam salvas neste navegador, e o rodízio de domingo continua de onde parou. Dúvidas: WhatsApp (86) 99857-4380.</p>
 </div></details></div></section>
 <section class="band"><div class="wrap main">
   <div class="board">
@@ -124,18 +124,21 @@ table.g{border-collapse:collapse;font-size:13px;width:max-content;min-width:100%
       <div class="acts">
         <button class="pri" id="bGen" type="button">Gerar escala</button>
         <button id="bPrint" type="button">Versão para impressão</button>
-        <button id="bCsv" type="button">Baixar para Excel</button>
+        <button id="bCsv" type="button">Baixar CSV para Excel</button>
+        <button id="bAl" type="button" class="al">Conferência</button>
         <button id="bFull" type="button" hidden>Tela cheia</button>
       </div>
     </div>
+    <p id="note" class="note" hidden></p>
+    <div class="wkn" id="wkn" aria-label="Ir para a semana"></div>
     <div class="gridw"><table class="g" id="grid"></table></div>
-    <p class="hint">Toque num dia para trocar: T (trabalha) → F (folga) → FE (férias) → AF (afastado). Dias trocados à mão ficam sublinhados; "Gerar escala" refaz a sugestão. Exemplo fictício: loja com 4 funcionários.</p>
+    <p class="hint">Toque num dia para trocar: T (trabalha) → F (folga) → FE (férias) → AF (afastado). Dias trocados à mão ficam sublinhados e continuam salvos ao trocar de mês; "Gerar escala" refaz a sugestão só do período aberto. ? = férias ou afastamento ainda sem tipo.</p>
   </div>
   <aside class="verdict" aria-live="polite">
     <div class="big" id="vBig">–</div>
     <div id="vSub" style="margin-top:6px;font-weight:600"></div>
     <ul id="vList"></ul>
-    <div class="rules">Confere: se a equipe dá conta da necessidade, feriados, férias, dias em que a pessoa não pode trabalhar, duplas que não podem folgar juntas, 2 folgas em cada semana completa (ou mínimo de 8/9 no mês com acordo coletivo), no máximo 6 dias seguidos, rodízio de domingo, limite por dia (8h ou 8h24) e 42h por semana, intervalo, 11h entre expedientes e cobertura mínima por dia.</div>
+    <div class="rules">Confere, inclusive na virada do mês com a escala anterior salva neste navegador: se a equipe dá conta da necessidade, feriados, férias e afastamentos, dias em que a pessoa não pode trabalhar, duplas que não podem folgar juntas, 2 repousos em cada semana de segunda a domingo (ou média do mês com acordo coletivo), no máximo 6 dias seguidos, rodízio de domingo (comércio: 1 a cada 3 semanas; mulheres: domingo sim, domingo não; demais: 1 a cada 4), limite por dia e por semana conforme a data (42h até 15/12/2027, 40h depois), intervalo, 11h entre expedientes e cobertura mínima por dia.</div>
   </aside>
 </div></section>
 
@@ -188,7 +191,8 @@ table.t thead{display:none}
 </style>
 <section class="band forms"><div class="wrap">
   <h2>Dados da empresa e da equipe</h2>
-  <p class="lead">Tudo o que você muda aqui atualiza a escala na hora. Os dados ficam salvos só neste navegador.</p>
+  <p class="lead">Tudo o que você muda aqui atualiza a escala na hora. Os dados ficam salvos só neste navegador, neste aparelho: não vão para a internet e não aparecem em outro celular ou computador. Salve uma cópia de vez em quando para não perder nada se limpar o navegador ou trocar de aparelho.</p>
+  <div class="bak"><button id="bBak" type="button">Salvar cópia dos dados</button><button id="bRes" type="button">Restaurar cópia</button><input type="file" id="fRes" accept=".json,application/json" hidden><span id="resMsg" role="status"></span></div>
   <div class="cols">
     <div class="card">
       <h3>Empresa</h3>
@@ -212,11 +216,16 @@ table.t thead{display:none}
   </div>
   <div class="card team">
     <h3>Equipe</h3>
-    <div class="tw"><table class="t"><thead><tr><th>Nome</th><th>Função</th><th>Sexo</th><th>Entrada</th><th>Saída</th><th>Intervalo (min)</th><th>Folga fixa</th><th>2ª folga*</th><th>Grupo domingo</th><th>Não trabalha em</th><th>Férias ou afastamento</th><th>Horas</th><th></th></tr></thead><tbody id="team"></tbody></table></div>
+    <div class="tw"><table class="t"><thead><tr><th>Nome</th><th>Função</th><th>Sexo</th><th>Entrada</th><th>Saída</th><th>Intervalo (min)</th><th>Folga fixa</th><th>2ª folga*</th><th>Grupo domingo</th><th>Não trabalha em</th><th>Férias e afastamentos</th><th>Horas</th><th></th></tr></thead><tbody id="team"></tbody></table></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
       <button id="bAdd" type="button">+ Funcionário</button>
       <button id="bReset" type="button">Recomeçar com o exemplo</button>
     </div>
+    <details class="imp"><summary>Colar uma lista de funcionários</summary>
+      <p style="font-size:13px;color:var(--mut);margin:8px 0">Uma pessoa por linha, separando com ponto e vírgula ou colando direto do Excel: <b>Nome; Função; Sexo (F ou M); Entrada; Saída; Intervalo em minutos</b>. Ex.: <code>Maria Lima; Caixa; F; 08:00; 17:24; 60</code></p>
+      <textarea id="imp" rows="5" aria-label="Lista de funcionários"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button id="bImpPrev" type="button">Conferir a lista</button><button id="bImpGo" class="pri" type="button" hidden>Adicionar</button></div>
+      <div id="impPrev"></div></details>
     <p style="font-size:13px;color:var(--mut);margin:12px 0 0">* 2ª folga: usada nas semanas em que a pessoa trabalha no domingo. Deixe "Automático" e a página escolhe os dias que menos atrapalham a cobertura.</p>
   </div>
 </div></section>
@@ -236,7 +245,26 @@ table.t thead{display:none}
 .pvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .pvbar p{margin:0;font-size:13px;color:var(--mut);flex:1 1 280px}
 .msg{font-size:13px;color:var(--bad);margin:8px 0 0}
+.sheet th.sig{min-width:130px}
 @media print{body>*:not(#pv){display:none!important}#pv{display:block!important;padding:0}.pvbar{display:none}.sheet{border:0;padding:0}@page{size:A4 landscape;margin:8mm}}
+.note{margin:0;padding:10px 14px;background:#fdf1dc;color:#8a5a00;font-size:14px;font-weight:600}
+.wkn{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}.wkn button{font-size:12px;padding:4px 8px}
+.g thead th{position:sticky;top:0;z-index:2}.g thead th.nm{z-index:3}
+.g td.PD{background:#fdf1dc}.g td.PD button{color:#8a5a00}
+.verdict .big.warn{color:#8a5a00}.verdict li.p b{color:#8a5a00}
+.bhead .acts button.al{display:none}
+@media(max-width:900px){.gridw{max-height:75vh;overflow:auto}.bhead .acts button.al{display:inline-block}}
+@media(min-width:901px){.wkn{display:none}}
+.pers{display:grid;gap:6px}
+@media(min-width:701px){.t td:nth-child(11){grid-column:1/-1;grid-row:3}.t td:nth-child(12){grid-column:span 4}.pers .per{grid-template-columns:170px 170px 170px auto;justify-content:start}.pers .per select{grid-column:auto}}.per{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px;align-items:center}.per select{grid-column:1/-1}.per input[type=date]{min-width:0;width:100%}
+@media(max-width:900px){.verdict{position:static}}.per.amb select{border-color:#c98a00;background:#fdf1dc}
+.pers .leg{margin:0;font-size:12px;color:#8a5a00}.pers .padd{font-size:12px;padding:4px 8px;justify-self:start}
+.hrs small{color:var(--mut)}
+.ftag{font-size:11px;color:var(--mut);align-self:center}.ferrow .faut{grid-column:1/-1}
+.bak{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}.bak span{font-size:13px;color:var(--mut)}
+.imp{margin-top:14px}.imp summary{cursor:pointer;font-weight:600}.imp textarea{width:100%;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px}
+table.ip{border-collapse:collapse;font-size:13px;margin-top:8px}table.ip td,table.ip th{border:1px solid var(--line);padding:3px 6px}table.ip tr.bad td{color:var(--bad)}
+@media print{.sheet table{min-width:0!important;table-layout:auto;font-size:8px}.sheet th,.sheet td{padding:1px;font-size:8px}.sheet td.l{padding:1px 3px}.sheet th.sig{min-width:0;width:70px}.sheet thead{display:table-header-group}.sheet tr{break-inside:avoid}@page{size:A4 landscape;margin:6mm}}
 </style>
 <section class="band forms" style="padding-top:0"><div class="wrap"><div class="card">
   <h3>Quem não pode folgar no mesmo dia</h3>
@@ -255,7 +283,7 @@ table.t thead{display:none}
 <section class="band pv" id="pv"><div class="wrap">
   <div class="pvbar">
     <button class="pri" id="bDoPrint" type="button">Imprimir</button>
-    <button id="bHtml" type="button">Baixar folha para imprimir</button>
+    <button id="bHtml" type="button">Baixar folha HTML para impressão</button>
     <button id="bClose" type="button">Fechar</button>
     <p>Se o botão Imprimir não abrir a impressão aqui, baixe a folha e abra no navegador para imprimir em A4 deitado.</p>
   </div>
@@ -270,221 +298,841 @@ table.t thead{display:none}
 <script>
 {
 const BT="data:image/png;base64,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";
-const DN=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
-const KEY="escala5x2-v1";
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const NAT=()=>[["2026-12-25","Natal"],["2027-01-01","Confraternização Universal"],["2027-03-26","Sexta-feira Santa"],["2027-04-21","Tiradentes"],["2027-05-01","Dia do Trabalho"],["2027-09-07","Independência"],["2027-10-12","Nossa Senhora Aparecida"],["2027-11-02","Finados"],["2027-11-15","Proclamação da República"],["2027-11-20","Consciência Negra"],["2027-12-25","Natal"]].map(([d,n])=>({d,n,abre:"0"}));
-const ex=()=>({nome:"Loja Exemplo Ltda",cnpj:"00.000.000/0001-00",resp:"Nome do gerente",func:"Seg a Sáb, 8h às 18h",mes:"2026-12",ini:16,com:"1",ac:"0",h824:"1",need:[3,3,3,3,3,3,0],fer:NAT(),
- team:[{n:"Ana Souza",f:"Vendedora",s:"F",e:"08:00",o:"17:24",i:60,a:"",b:"",g:""},{n:"Carlos Lima",f:"Vendedor",s:"M",e:"08:00",o:"17:24",i:60,a:"",b:"",g:""},
- {n:"Júlia Rocha",f:"Caixa",s:"F",e:"08:00",o:"17:24",i:60,a:"",b:"",g:"",nao:"5",aus:""},{n:"Pedro Alves",f:"Estoquista",s:"M",e:"08:00",o:"17:24",i:60,a:"",b:"",g:"",nao:"",aus:"25/01/2027 a 26/01/2027"}],pairs:[["Ana Souza","Carlos Lima"]],ov:{}});
-let st;
-try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!st||!st.team)st=ex();if(!st.pairs)st.pairs=[];if(!st.fer)st.fer=NAT();if(st.h824==null)st.h824="1";st.team.forEach(p=>{if(p.nao==null)p.nao="";if(p.aus==null)p.aus=""});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-const $=id=>document.getElementById(id);setTimeout(()=>{const pp=document.getElementById("pp");if(!pp)return;let seen=null;try{seen=localStorage.getItem("escala5x2-pp")}catch(e){}if(!seen)pp.open=true;pp.addEventListener("toggle",()=>{try{localStorage.setItem("escala5x2-pp",pp.open?"":"1")}catch(e){}})},0);
+/* Gerador de Escala 5x2 · BS Costa Assessoria Contábil
+   Fonte legível do script embutido em index.html (o build copia este arquivo para dentro da página).
+   Regras conferidas (dez/2026): EC 141/2026; Portaria MTE 2.041/2026; Lei 10.101/2000, arts. 6º e 6º-A
+   (redação da Lei 11.603/2007); CLT, arts. 66, 67, 71 e 386; Lei 605/1949, art. 9º;
+   liminar do STF nas ADIs 8041 e 8042 (12/11/2026, pendente de julgamento no Plenário). */
+const DN = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const KEY = "escala5x2-v1"; // mesma chave da versão publicada: os dados dos compradores são migrados no lugar
+const RULE_START = "2026-12-16"; // 42h e 2 repousos (EC 141/2026, art. 6º e art. 10)
+const R40 = "2027-12-16"; // 40h; fim da liminar das 8h24
+const SUP = [2026, 2027, 2028, 2029, 2030]; // anos com feriados nacionais no calendário
+const HIST_BACK = 56; // dias de histórico usados na conferência (8 semanas)
 
-const mins=t=>{if(!t)return null;const[h,m]=t.split(":").map(Number);return h*60+m};
-const span=p=>{const a=mins(p.e),b=mins(p.o);if(a==null||b==null)return null;return((b-a)%1440+1440)%1440};
-const daily=p=>{const s=span(p);return s==null?null:(s-(+p.i||0))/60};
-const fmtH=h=>{const t=Math.round(h*60);return Math.floor(t/60)+"h"+String(t%60).padStart(2,"0")};
-const ciclo=p=>p.s==="F"?2:(st.com==="1"?3:4);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const pad = (n) => String(n).padStart(2, "0");
+const isoOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const toDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const addD = (iso, n) => { const t = toDate(iso); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const dnum = (iso) => Math.round(toDate(iso) / 864e5);
+const wdOf = (iso) => (toDate(iso).getUTCDay() + 6) % 7; // segunda = 0 ... domingo = 6
+const gwOf = (iso) => Math.floor((dnum(iso) + 3) / 7); // semana civil (segunda a domingo) contínua entre meses e anos
+const br = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const brs = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+const validIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && toDate(s).toISOString().slice(0, 10) === s;
+const capW = (iso) => (iso < RULE_START ? 44 : iso < R40 ? 42 : 40);
+const uid = () => "p" + Math.random().toString(36).slice(2, 10);
 
-function month(){const[y,m]=st.mes.split("-").map(Number);const n=new Date(y,m,0).getDate();const ini=Math.min(n,Math.max(1,+st.ini||1));const first=new Date(y,m-1,1);const off=(first.getDay()+6)%7;
- const fm={};(st.fer||[]).forEach(f=>{if(f.d)fm[f.d]=f});
- return Array.from({length:n},(_,i)=>{const wd=(off+i)%7;const iso=`${y}-${String(m).padStart(2,"0")}-${String(i+1).padStart(2,"0")}`;const f=fm[iso];
-  return{d:i+1,wd,w:Math.floor((off+i)/7)+1,hol:f?{closed:f.abre!=="1",n:f.n||"Feriado"}:null}}).slice(ini-1)}
-const per=()=>{const[y,m]=st.mes.split("-");const n=new Date(+y,+m,0).getDate();const ini=Math.min(n,Math.max(1,+st.ini||1));return ini>1?`Escala de ${String(ini).padStart(2,"0")}/${m} a ${n}/${m}/${y}`:`Escala de ${m}/${y}`};
-const needOf=x=>x.hol&&x.hol.closed?0:(+st.need[x.wd]||0);
-function absSet(p){const out=new Set();if(!p.aus)return out;const[y,m]=st.mes.split("-").map(Number);
- const pd=t=>{const a=t.trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);if(!a)return null;let yy=a[3]?+a[3]:y;if(yy<100)yy+=2000;return new Date(yy,+a[2]-1,+a[1])};
- p.aus.split(/[,;]+/).forEach(part=>{const r=part.split(/\s+(?:a|até)\s+/i);const a=pd(r[0]||""),b=r[1]?pd(r[1]):a;if(!a||!b)return;
-  for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if(d.getFullYear()===y&&d.getMonth()===m-1)out.add(d.getDate())}});return out}
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return isoOf(y, mo, da);
+}
+// Feriados nacionais (Lei 662/1949, Lei 6.802/1980, Lei 14.759/2023; Sexta-feira Santa como feriado religioso nacional)
+function natHols(y) {
+  return [
+    [`${y}-01-01`, "Confraternização Universal"], [addD(easter(y), -2), "Sexta-feira Santa"], [`${y}-04-21`, "Tiradentes"],
+    [`${y}-05-01`, "Dia do Trabalho"], [`${y}-09-07`, "Independência"], [`${y}-10-12`, "Nossa Senhora Aparecida"],
+    [`${y}-11-02`, "Finados"], [`${y}-11-15`, "Proclamação da República"], [`${y}-11-20`, "Consciência Negra"], [`${y}-12-25`, "Natal"],
+  ].filter(([d]) => d >= "2026-12-01");
+}
+const NAT = () => SUP.flatMap(natHols).map(([d, n]) => ({ d, n, abre: "0", tipo: "nac", aut: "0" }));
+// lista que vinha pronta na versão 1 (dez/2026 a dez/2027): não recriamos o que o comprador apagou dela
+const NAT_V1 = new Set(["2026-12-25", "2027-01-01", "2027-03-26", "2027-04-21", "2027-05-01", "2027-09-07", "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25"]);
 
-function partners(i){const nm=st.team[i].n;if(!nm)return[];const out=[];st.pairs.forEach(([a,b])=>{const o=a===nm?b:b===nm?a:null;if(o){const j=st.team.findIndex(p=>p.n===o);if(j>=0&&j!==i)out.push(j)}});return out}
-function auto(){ // fill blank folga/grupo choices, balancing slack and keeping "não folgam juntos" pairs apart
- const n=st.team.length,closed=+st.need[6]===0;const slack=st.need.slice(0,6).map(x=>n-(+x||0));
- const res=st.team.map(p=>({a:p.a!==""?+p.a:(p.nao!==""&&+p.nao<6?+p.nao:null),b:p.b===""?null:+p.b,g:p.g===""?null:+p.g}));
- res.forEach(r=>{if(r.a!=null)slack[r.a]--;if(r.b!=null&&!closed)slack[r.b]--});
- const used=i=>{const u=new Set();partners(i).forEach(j=>{if(res[j].a!=null)u.add(res[j].a);if(!closed&&res[j].b!=null)u.add(res[j].b)});return u};
- const pick=(i,ex)=>{const u=used(i);let best=-1,bv=-1e9;for(let d=0;d<6;d++){if(d===ex)continue;const v=slack[d]-(d>=4?0.5:0)-(u.has(d)?100:0);if(v>bv){bv=v;best=d}}slack[best]--;return best};
- res.forEach((r,i)=>{if(r.a==null)r.a=pick(i,-1)});
- res.forEach((r,i)=>{if(r.b==null)r.b=closed?(r.a+2)%6:pick(i,r.a)});
- const cnt={};res.forEach((r,i)=>{const c=ciclo(st.team[i]);if(r.g==null){cnt[c]=(cnt[c]||0)+1;r.g=((cnt[c]-1)%c)+1;
-  if(!closed){const taken=new Set(partners(i).filter(j=>ciclo(st.team[j])===c&&res[j].g!=null).map(j=>res[j].g));let k=0;while(taken.has(r.g)&&k<c){r.g=(r.g%c)+1;k++}}}});
- // partners with different Sunday cycles: shift the automatic group so their Sundays off don't coincide this month
- if(!closed){const sw=[...new Set(month().filter(x=>x.wd===6).map(x=>x.w))],cap=n-(+st.need[6]||0);
-  const offW=i=>{const p=st.team[i];if(p.nao!==""&&+p.nao===6)return new Set(sw);const c=ciclo(p);return new Set(sw.filter(w=>(w+res[i].g)%c===0))};
-  const score=()=>{let v=0;st.team.forEach((p,i)=>partners(i).forEach(j=>{if(j>i){const a=offW(i);offW(j).forEach(w=>{if(a.has(w))v+=10})}}));
-   sw.forEach(w=>{const off=st.team.filter((p,i)=>offW(i).has(w)).length;if(off>cap)v+=3*(off-cap)});return v};
-  // joint search over the automatic Sunday groups of people tied by "não folgam juntos"
-  const seen=new Set();st.team.forEach((p,i)=>{if(seen.has(i)||!partners(i).length)return;
-   const comp=[],q=[i];while(q.length){const k=q.pop();if(seen.has(k))continue;seen.add(k);comp.push(k);partners(k).forEach(j=>{if(!seen.has(j))q.push(j)})}
-   const free=comp.filter(k=>st.team[k].g==="");if(!free.length)return;
-   let total=free.reduce((t,k)=>t*ciclo(st.team[k]),1);if(total>4096)return;
-   const orig=free.map(k=>res[k].g);let best=orig.slice(),bv=score()-0.5;
-   for(let c=0;c<total;c++){let x=c;free.forEach(k=>{const cc=ciclo(st.team[k]);res[k].g=(x%cc)+1;x=Math.floor(x/cc)});const v=score();if(v<bv){bv=v;best=free.map(k=>res[k].g)}}
-   free.forEach((k,m)=>res[k].g=best[m])})}
- return res}
+/* ---------- versão 1 → versão 2 ---------- */
+function parseLeg(txt, mes) {
+  const per = [], bad = [];
+  const [y0, m0] = mes.split("-").map(Number);
+  String(txt || "").split(/[,;\n]+/).forEach((part) => {
+    const raw = part.trim();
+    if (!raw) return;
+    const low = raw.toLowerCase();
+    const t = /afast|atestad|licen|auxílio|inss/.test(low) ? "AF" : /f[ée]rias/.test(low) ? "FE" : "?";
+    const ds = [...raw.matchAll(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/g)];
+    const mk = (a) => {
+      let yy = a[3] ? +a[3] : y0;
+      if (yy < 100) yy += 2000;
+      const d = +a[1], m = +a[2];
+      if (!a[3] && m < m0 - 6) yy++; // "05/01" digitado em dezembro é janeiro do ano seguinte
+      const iso = isoOf(yy, m, d);
+      return validIso(iso) ? iso : null;
+    };
+    const a = ds[0] ? mk(ds[0]) : null, b = ds[1] ? mk(ds[1]) : a;
+    if (!a || !b || ds.length > 2) { bad.push(raw); return; }
+    per.push({ t, ini: a, fim: b, orig: raw });
+  });
+  return { per, bad };
+}
+function migrate(s0) {
+  if (!s0 || typeof s0 !== "object" || !Array.isArray(s0.team)) return null;
+  const s = JSON.parse(JSON.stringify(s0));
+  const legacy = s.v !== 2;
+  s.pairs = Array.isArray(s.pairs) ? s.pairs.filter((p) => Array.isArray(p) && p.length === 2) : [];
+  s.need = Array.isArray(s.need) && s.need.length === 7 ? s.need : [3, 3, 3, 3, 3, 3, 0];
+  if (!/^\d{4}-\d{2}$/.test(s.mes || "")) s.mes = "2026-12";
+  if (s.ini == null) s.ini = 1;
+  ["nome", "cnpj", "resp", "func"].forEach((k) => { if (s[k] == null) s[k] = ""; });
+  if (s.h824 == null) s.h824 = "1";
+  if (s.com == null) s.com = "1";
+  if (s.ac == null) s.ac = "0";
+  const ids = new Set();
+  s.team.forEach((p) => {
+    if (!p.id || ids.has(p.id)) p.id = uid();
+    ids.add(p.id);
+    ["n", "f", "e", "o", "a", "b", "g", "nao"].forEach((k) => { if (p[k] == null) p[k] = ""; });
+    if (p.s !== "F" && p.s !== "M") p.s = "M";
+    if (p.i == null) p.i = 60;
+    if (!Array.isArray(p.per)) {
+      const r = parseLeg(p.aus, s.mes);
+      p.per = r.per;
+      p.leg = r.bad.join("; ");
+    }
+    delete p.aus;
+  });
+  const ov = {};
+  if (s.ov && typeof s.ov === "object")
+    Object.entries(s.ov).forEach(([k, v]) => {
+      if (k.includes("|")) { ov[k] = v; return; }
+      const [i, d] = k.split("-").map(Number); // versão 1: "índice-dia" do mês aberto
+      const p = s.team[i], [y, m] = s.mes.split("-").map(Number);
+      if (p && d) ov[p.id + "|" + isoOf(y, m, d)] = v;
+    });
+  s.ov = ov;
+  if (!s.hist || typeof s.hist !== "object") s.hist = {};
+  if (!Array.isArray(s.fer)) s.fer = [];
+  const nat = new Map(NAT().map((f) => [f.d, f]));
+  s.fer.forEach((f) => {
+    if (!f.tipo) f.tipo = nat.has(f.d) && nat.get(f.d).n === f.n ? "nac" : "loc";
+    if (f.aut == null) f.aut = "0";
+    if (f.abre == null) f.abre = "0";
+  });
+  if (s.natv !== 2) {
+    const have = new Set(s.fer.map((f) => f.d));
+    NAT().forEach((f) => { if (!have.has(f.d) && !(legacy && NAT_V1.has(f.d))) s.fer.push(f); });
+    s.natv = 2;
+  }
+  s.v = 2;
+  return { s, legacy };
+}
+const ex = () => migrate({
+  v: 2, nome: "Loja Exemplo Ltda", cnpj: "00.000.000/0001-00", resp: "Nome do gerente", func: "Seg a Sáb, 8h às 18h",
+  mes: "2026-12", ini: 16, com: "1", ac: "0", h824: "1", need: [3, 3, 3, 3, 3, 3, 0], fer: [],
+  team: [
+    { n: "Ana Souza", f: "Vendedora", s: "F", e: "08:00", o: "17:24", i: 60, per: [] },
+    { n: "Carlos Lima", f: "Vendedor", s: "M", e: "08:00", o: "17:24", i: 60, per: [] },
+    { n: "Júlia Rocha", f: "Caixa", s: "F", e: "08:00", o: "17:24", i: 60, nao: "5", per: [] },
+    { n: "Pedro Alves", f: "Estoquista", s: "M", e: "08:00", o: "17:24", i: 60, per: [{ t: "FE", ini: "2027-01-25", fim: "2027-01-26" }] },
+  ],
+  pairs: [["Ana Souza", "Carlos Lima"]], ov: {}, hist: {},
+}).s;
 
-function build(){
- const days=month(),plan=auto(),closed=+st.need[6]===0;
- const bases=st.team.map((p,i)=>{const r=plan[i],c=ciclo(p);
-  const ab=absSet(p),nao=p.nao===""?-1:+p.nao;
-  return days.map(x=>{const sunOff=closed||nao===6||((x.w+r.g)%c===0);let v;
-   if(x.hol&&x.hol.closed)v="FR";else if(ab.has(x.d))v="FE";
-   else if(x.wd===nao)v="F";
-   else if(x.wd===6)v=sunOff?"F":"T";else v=(x.wd===r.a||(x.wd===r.b&&!sunOff))?"F":"T";
-   return{v}})});
- // partial weeks at the month's edges: about 2 rests per 7 days, placed where coverage has slack and no partner is off
- const work=days.map((x,k)=>bases.filter(b=>b[k].v==="T").length);
- const wk={};days.forEach((x,j)=>(wk[x.w]=wk[x.w]||[]).push(j));
- Object.values(wk).forEach(js=>{const tgt=js.length===7?2:Math.round(2*js.length/7); // full weeks too: a closed holiday never replaces a folga
-  bases.forEach((base,i)=>{let have=js.filter(j=>base[j].v==="F"||base[j].v==="FE").length;const pt=partners(i);
-   while(have<tgt){const cand=js.filter(j=>base[j].v==="T");if(!cand.length)break;
-    const score=j=>(work[j]-needOf(days[j]))-(pt.some(q=>bases[q][j].v!=="T")?100:0)-(days[j].wd>=4?0.3:0)-(days[j].wd===6?5:0)-(work[j]-needOf(days[j])<=0?20:0);
-    cand.sort((x,y)=>score(y)-score(x));const j=cand[0];if(js.length<7&&score(j)<-50)break;base[j].v="F";work[j]--;have++}})});
- // month total: at least ceil(2 x days / 7) rests, topping up in the partial weeks first
- const minM=Math.ceil(2*days.length/7);
- bases.forEach((base,i)=>{const pt=partners(i);let have=base.filter(c=>c.v==="F"||c.v==="FE"||c.v==="AF").length;
-  while(have<minM){const cand=days.map((x,j)=>j).filter(j=>base[j].v==="T");if(!cand.length)break;
-   const sc=j=>(work[j]-needOf(days[j]))-(pt.some(q=>bases[q][j].v!=="T")?100:0)+(wk[days[j].w].length<7?1:0)-(days[j].wd===6?2:0);
-   cand.sort((x,y)=>sc(y)-sc(x));const j=cand[0];if(sc(j)<-50)break;base[j].v="F";work[j]--;have++}});
- // coverage repair: move a folga from a day short of people to a day with spare people in the same week
- for(let pass=0;pass<3;pass++)days.forEach((x,k)=>{let short=needOf(x)-work[k];
-  while(short>0){let done=false;
-   for(let i=0;i<bases.length&&!done;i++){const p=st.team[i],b=bases[i];if(b[k].v!=="F"||x.wd===6||String(x.wd)===String(p.nao))continue;
-    const pt=partners(i);
-    const alt=wk[x.w].filter(j=>j!==k&&b[j].v==="T"&&days[j].wd!==6&&work[j]-needOf(days[j])>0&&!pt.some(q=>bases[q][j].v!=="T"));
-    if(!alt.length)continue;alt.sort((a2,b2)=>(work[b2]-needOf(days[b2]))-(work[a2]-needOf(days[a2])));const j=alt[0];
-    b[k].v="T";b[j].v="F";work[k]++;work[j]--;short--;done=true}
-   if(!done)break}});
- const rows=bases.map((base,i)=>base.map((c,j)=>{const o=st.ov[i+"-"+days[j].d];return{v:o||c.v,ov:!!o}}));
- return{days,plan,rows}}
+let st, notice = "";
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) {
+    const o = JSON.parse(raw);
+    const m = migrate(o);
+    if (m) {
+      if (m.legacy) {
+        try { localStorage.setItem(KEY + "-backup-v1", raw); } catch (e) {}
+        const amb = m.s.team.filter((p) => p.per.some((q) => q.t === "?") || p.leg).length;
+        notice = amb ? `Atualizamos o gerador. ${amb} ${amb > 1 ? "pessoas têm" : "pessoa tem"} férias ou afastamento para revisar no cadastro da equipe.` : "";
+      }
+      st = m.s;
+    }
+  }
+} catch (e) {}
+if (!st) st = ex();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+setTimeout(() => {
+  const pp = $("pp");
+  if (!pp) return;
+  let seen = null;
+  try { seen = localStorage.getItem("escala5x2-pp"); } catch (e) {}
+  if (!seen) pp.open = true;
+  pp.addEventListener("toggle", () => { try { localStorage.setItem("escala5x2-pp", pp.open ? "" : "1"); } catch (e) {} });
+}, 0);
 
-function check(B){
- const{days,rows}=B,iss=[],bad=new Set(),warn=[];const minF=Math.ceil(2*days.length/7);const lim=st.mes>="2027-12"?40:42;const dl=st.h824==="1"&&lim===42?8.4:8;
- // capacidade: a equipe dá conta da necessidade?
- const avail=(i,x)=>!(x.hol&&x.hol.closed)&&!absSet(st.team[i]).has(x.d)&&String(x.wd)!==String(st.team[i].nao);
- const cap=[];const wk={};days.forEach(x=>(wk[x.w]=wk[x.w]||[]).push(x));
- Object.values(wk).forEach(ws=>{if(ws.length<7)return;const need=ws.reduce((a,x)=>a+needOf(x),0);
-  const sup=st.team.reduce((a,p,i)=>a+Math.min(5,ws.filter(x=>avail(i,x)).length),0);
-  if(need>sup)cap.push(`Semana de ${ws[0].d} a ${ws[6].d}: a operação precisa de ${need} dias de trabalho e a equipe oferece no máximo ${sup}. ${need-sup>1?"Faltam":"Falta"} ${need-sup}.`)});
- days.forEach(x=>{const n=needOf(x);const a=st.team.filter((p,i)=>avail(i,x)).length;if(n>a)cap.push(`${DN[x.wd]} ${x.d}: precisa de ${n} e só ${a} podem trabalhar.`)});
- if(cap.length)iss.push({nm:"Não fecha com esta equipe",e:[...cap.slice(0,8),"Saídas: contratar (inteiro ou meio período), reduzir o mínimo de algum dia ou rever férias e restrições."]});
- st.team.forEach((p,i)=>{const nm=p.n||"Funcionário "+(i+1),r=rows[i],e=[];
-  const rest=x=>x.v==="F"||x.v==="FE"||x.v==="AF";
-  if(r.filter(rest).length<minF)e.push(`Só ${r.filter(x=>x.v==="F").length} folgas no mês (mínimo ${minF}).`);
-  let run=0,mx=0;r.forEach(x=>{run=x.v==="T"?run+1:0;mx=Math.max(mx,run)});if(mx>6)e.push(`${mx} dias seguidos de trabalho (máximo 6).`);
-  if(st.ac!=="1"){const ws={};days.forEach((x,j)=>{(ws[x.w]=ws[x.w]||{t:0,f:0}).t++;if(rest(r[j]))ws[x.w].f++});
-   const w=Object.entries(ws).filter(([k,o])=>o.t===7&&o.f<2).map(([k])=>k);if(w.length)e.push(`Menos de 2 folgas na semana ${w.join(", ")}.`)}
-  let sr=0,smx=0;days.forEach((x,j)=>{if(x.wd===6){sr=r[j].v==="T"?sr+1:0;smx=Math.max(smx,sr)}});const sl=ciclo(p)-1;
-  if(smx>sl)e.push(p.s==="F"?"Trabalha domingos seguidos: mulheres folgam domingo sim, domingo não.":`${smx} domingos seguidos de trabalho (máximo ${sl}).`);
-  const ab=absSet(p);const badDay=days.filter((x,k)=>r[k].v==="T"&&(String(x.wd)===String(p.nao)||ab.has(x.d)||(x.hol&&x.hol.closed))).map(x=>x.d);
-  if(badDay.length)e.push(`Escalado em dia de ausência, restrição ou feriado com a empresa fechada: ${badDay.join(", ")}.`);
-  const fw=days.filter((x,k)=>x.hol&&!x.hol.closed&&r[k].v==="T");
-  if(fw.length)warn.push({nm,e:[`Trabalha no feriado (${fw.map(x=>x.d+" "+x.hol.n).join(", ")}): dê outra folga na semana ou pague em dobro. No comércio, o trabalho em feriado precisa estar autorizado na convenção coletiva.`]});
-  const h=daily(p);if(h!=null){if(h>dl+1e-6)e.push(dl===8?`${fmtH(h)} por dia: o limite é 8h (a opção das 8h24 está desligada).`:`${fmtH(h)} por dia: acima de 8h24 só com acordo de compensação.`);
-   if(h*5>lim+1e-6)e.push(`${fmtH(h*5)} por semana (limite ${lim}h).`);
-   if(h>6&&(+p.i||0)<60)e.push("Intervalo menor que 1h para jornada acima de 6h.");
-   if(h>4&&h<=6&&(+p.i||0)<15)e.push("Intervalo menor que 15 min.");
-   if((+p.i||0)>120)e.push("Intervalo maior que 2h exige acordo.");
-   if(span(p)>13*60)e.push("Menos de 11h de descanso entre um expediente e outro.")}
-  else e.push("Informe entrada e saída.");
-  if(e.length){bad.add(i);iss.push({nm,e})}});
-st.pairs.forEach(([a,b])=>{const i=st.team.findIndex(p=>p.n===a),j=st.team.findIndex(p=>p.n===b);if(i<0||j<0||i===j)return;
-  const both=days.filter((x,k)=>needOf(x)>0&&rows[i][k].v!=="T"&&rows[j][k].v!=="T").map(x=>x.d);
-  if(both.length){bad.add(i);bad.add(j);iss.push({nm:`${a} e ${b}`,e:[`Folgam juntos nos dias ${both.join(", ")} (não podem folgar no mesmo dia).`]})}});
- const cov=days.map((x,j)=>{const w=rows.filter(r=>r[j].v==="T").length;return{w,need:needOf(x)}});
- const lack=cov.map((c,j)=>c.w<c.need?days[j].d:null).filter(Boolean);
- if(lack.length)iss.push({nm:"Cobertura",e:[`Falta gente nos dias ${lack.join(", ")}.`]});
- return{iss,bad,cov,warn}}
+const mins = (t) => { if (!/^\d{1,2}:\d{2}$/.test(t || "")) return null; const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const span = (p) => { const a = mins(p.e), b = mins(p.o); return a == null || b == null ? null : (((b - a) % 1440) + 1440) % 1440; };
+const daily = (p) => { const s = span(p); return s == null ? null : (s - (+p.i || 0)) / 60; };
+const fmtH = (h) => { const t = Math.round(Math.abs(h) * 60); return (h < 0 ? "−" : "") + Math.floor(t / 60) + "h" + pad(t % 60); };
+const ciclo = (p) => (p.s === "F" ? 2 : st.com === "1" ? 3 : 4);
+const sunLim = (p) => ciclo(p) - 1; // domingos seguidos permitidos
+const dayLim = (iso) => (iso < R40 && (st.h824 === "1" || st.ac === "1") ? 8.4 : 8);
+const isRest = (v) => v === "F" || v === "FE" || v === "AF" || v === "?";
+const histGet = (id, iso) => { const h = st.hist[iso]; return h && h[id] != null ? h[id] : null; };
 
-function render(){
- const B=build(),C=check(B);B.chk=C;window.__B=B;
- const[y,m]=st.mes.split("-");$("mt").textContent=per();
- let h="<thead><tr><th class='nm'>Funcionário</th>"+B.days.map(x=>`<th class="${x.wd===6?"sun":""}${x.hol?" hol":""}" title="${x.hol?esc(x.hol.n):""}">${x.d}<br><span style="font-weight:400">${x.hol?"Fer":DN[x.wd]}</span></th>`).join("")+"</tr></thead><tbody>";
- st.team.forEach((p,i)=>{h+=`<tr class="${C.bad.has(i)?"err":""}"><td class="nm" title="${esc(p.n)}">${esc(p.n||"Funcionário "+(i+1))}</td>`+
-  B.rows[i].map((c,j)=>`<td class="${c.v} ${c.ov?"ov":""} ${B.days[j].wd===6&&c.v==="T"?"sun":""}"><button class="c" type="button" data-k="${i}-${B.days[j].d}" data-v="${c.v}" aria-label="${esc(p.n)} dia ${B.days[j].d}: ${c.v}">${c.v}</button></td>`).join("")+"</tr>"});
- h+=`<tr class="cov"><td class="nm">Trabalhando</td>`+C.cov.map(c=>`<td class="${c.w<c.need?"lack":"okc"}">${c.w}${c.need?"/"+c.need:""}</td>`).join("")+"</tr></tbody>";
- $("grid").innerHTML=h;
- const n=C.iss.reduce((a,b)=>a+b.e.length,0);
- $("vBig").textContent=n?n+(n>1?" pontos":" ponto"):"Tudo certo";$("vBig").className="big "+(n?"bad":"ok");
- $("vSub").textContent=n?"para corrigir antes de imprimir":"A escala atende às regras conferidas.";
- $("vList").innerHTML=C.iss.map(o=>`<li><b>${esc(o.nm)}</b>${o.e.map(esc).join("<br>")}</li>`).join("")+C.warn.map(o=>`<li class="w"><b>Atenção · ${esc(o.nm)}</b>${o.e.map(esc).join("<br>")}</li>`).join("");
- if(C.iss.length&&C.iss[0].nm.startsWith("Não fecha"))$("vSub").textContent="A equipe não cobre a necessidade. Veja os detalhes abaixo.";
- st.team.forEach((p,i)=>{const el=document.querySelector(`[data-h="${i}"]`);const d=daily(p);if(el)el.textContent=d==null?"–":`${fmtH(d)}/dia · ${fmtH(d*5)}/sem`});
- if($("pv").classList.contains("on"))sheet();
- save()}
+function month() {
+  const [y, m] = st.mes.split("-").map(Number);
+  const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const ini = Math.min(n, Math.max(1, +st.ini || 1));
+  const fm = {};
+  (st.fer || []).forEach((f) => { if (f.d) fm[f.d] = f; });
+  const fw = gwOf(isoOf(y, m, 1));
+  const out = [];
+  for (let d = ini; d <= n; d++) {
+    const iso = isoOf(y, m, d);
+    if (iso < RULE_START) continue;
+    const f = fm[iso];
+    out.push({ d, iso, wd: wdOf(iso), gw: gwOf(iso), w: gwOf(iso) - fw + 1, hol: f ? { closed: f.abre !== "1", n: f.n || "Feriado", f } : null });
+  }
+  return out;
+}
+const per = () => {
+  const [y, m] = st.mes.split("-");
+  const n = new Date(Date.UTC(+y, +m, 0)).getUTCDate();
+  const ini = Math.min(n, Math.max(1, +st.ini || 1));
+  return ini > 1 ? `Escala de ${pad(ini)}/${m} a ${n}/${m}/${y}` : `Escala de ${m}/${y}`;
+};
+const needOf = (x) => (x.hol && x.hol.closed ? 0 : +st.need[x.wd] || 0);
+function absMap(p) {
+  const out = new Map();
+  (p.per || []).forEach((q) => {
+    if (!validIso(q.ini) || !validIso(q.fim) || q.fim < q.ini) return;
+    const code = q.t === "FE" || q.t === "AF" ? q.t : "?";
+    for (let d = q.ini, k = 0; d <= q.fim && k < 400; d = addD(d, 1), k++) if (!out.has(d) || out.get(d) === "?") out.set(d, code);
+  });
+  return out;
+}
+function partners(i) {
+  const nm = st.team[i].n;
+  if (!nm) return [];
+  const out = [];
+  st.pairs.forEach(([a, b]) => {
+    const o = a === nm ? b : b === nm ? a : null;
+    if (o) { const j = st.team.findIndex((p) => p.n === o); if (j >= 0 && j !== i) out.push(j); }
+  });
+  return out;
+}
+// histórico efetivamente adotado (inclui trocas manuais): domingos e dias trabalhados logo antes do início
+function priorRun(id, start, step) {
+  let run = 0, known = true;
+  let d = step === 7 ? addD(start, -(wdOf(start) === 6 ? 7 : wdOf(start) + 1)) : addD(start, -1);
+  for (let k = 0; k < 8; k++, d = addD(d, -step)) {
+    const v = histGet(id, d);
+    if (v == null) { known = d < RULE_START; break; }
+    if (v === "T") run++; else break;
+  }
+  return { run, known };
+}
 
-function pairsForm(){const names=st.team.map(p=>p.n).filter(Boolean);
- const sel=(v,k,x)=>`<select data-p="${k}" data-x="${x}" aria-label="Funcionário"><option value="">Escolha</option>${names.map(n=>`<option ${n===v?"selected":""}>${esc(n)}</option>`).join("")}</select>`;
- $("pairs").innerHTML=st.pairs.length?st.pairs.map((p,k)=>`<div class="pairrow">${sel(p[0],k,0)}<span style="font-size:13px;color:var(--mut)">não folga junto com</span>${sel(p[1],k,1)}<button class="x" type="button" data-pdel="${k}" aria-label="Remover dupla" style="border-color:var(--line);color:var(--mut)">✕</button></div>`).join(""):`<p style="margin:0;font-size:14px;color:var(--mut)">Nenhuma dupla cadastrada.</p>`}
-function fersForm(){const[y,m]=st.mes.split("-");const list=st.fer.map((f,k)=>({f,k})).sort((a,b)=>(a.f.d||"9").localeCompare(b.f.d||"9"));
- $("fers").innerHTML=list.map(({f,k})=>`<div class="ferrow" style="${f.d&&f.d.slice(0,7)===st.mes?"":"opacity:.6"}">
+function auto(days) {
+  const n = st.team.length, closed = +st.need[6] === 0;
+  const slack = st.need.slice(0, 6).map((x) => n - (+x || 0));
+  const res = st.team.map((p) => ({ a: p.a !== "" ? +p.a : p.nao !== "" && +p.nao < 6 ? +p.nao : null, b: p.b === "" ? null : +p.b, g: p.g === "" ? null : +p.g }));
+  res.forEach((r) => { if (r.a != null) slack[r.a]--; if (r.b != null && !closed) slack[r.b]--; });
+  const used = (i) => { const u = new Set(); partners(i).forEach((j) => { if (res[j].a != null) u.add(res[j].a); if (!closed && res[j].b != null) u.add(res[j].b); }); return u; };
+  const pick = (i, exd) => {
+    const u = used(i);
+    let best = -1, bv = -1e9;
+    for (let d = 0; d < 6; d++) {
+      if (d === exd) continue;
+      const v = slack[d] - (d >= 4 ? 0.5 : 0) - (u.has(d) ? 100 : 0);
+      if (v > bv) { bv = v; best = d; }
+    }
+    slack[best]--;
+    return best;
+  };
+  res.forEach((r, i) => { if (r.a == null) r.a = pick(i, -1); });
+  res.forEach((r, i) => { if (r.b == null) r.b = closed ? (r.a + 2) % 6 : pick(i, r.a); });
+  const cnt = {};
+  res.forEach((r, i) => {
+    const c = ciclo(st.team[i]);
+    if (r.g == null) {
+      cnt[c] = (cnt[c] || 0) + 1;
+      r.g = ((cnt[c] - 1) % c) + 1;
+      if (!closed) {
+        const taken = new Set(partners(i).filter((j) => ciclo(st.team[j]) === c && res[j].g != null).map((j) => res[j].g));
+        let k = 0;
+        while (taken.has(r.g) && k < c) { r.g = (r.g % c) + 1; k++; }
+      }
+    }
+  });
+  if (!closed) {
+    const sw = [...new Set(days.filter((x) => x.wd === 6).map((x) => x.gw))], cap = n - (+st.need[6] || 0);
+    const offW = (i) => { const p = st.team[i]; if (p.nao !== "" && +p.nao === 6) return new Set(sw); const c = ciclo(p); return new Set(sw.filter((w) => (w + res[i].g) % c === 0)); };
+    const score = () => {
+      let v = 0;
+      st.team.forEach((p, i) => partners(i).forEach((j) => { if (j > i) { const a = offW(i); offW(j).forEach((w) => { if (a.has(w)) v += 10; }); } }));
+      sw.forEach((w) => { const off = st.team.filter((p, i) => offW(i).has(w)).length; if (off > cap) v += 3 * (off - cap); });
+      return v;
+    };
+    const seen = new Set();
+    st.team.forEach((p, i) => {
+      if (seen.has(i) || !partners(i).length) return;
+      const comp = [], q = [i];
+      while (q.length) { const k = q.pop(); if (seen.has(k)) continue; seen.add(k); comp.push(k); partners(k).forEach((j) => { if (!seen.has(j)) q.push(j); }); }
+      const free = comp.filter((k) => st.team[k].g === "");
+      if (!free.length) return;
+      const total = free.reduce((t, k) => t * ciclo(st.team[k]), 1);
+      if (total > 4096) return;
+      let best = free.map((k) => res[k].g), bv = score() - 0.5;
+      for (let c = 0; c < total; c++) {
+        let x = c;
+        free.forEach((k) => { const cc = ciclo(st.team[k]); res[k].g = (x % cc) + 1; x = Math.floor(x / cc); });
+        const v = score();
+        if (v < bv) { bv = v; best = free.map((k) => res[k].g); }
+      }
+      free.forEach((k, m) => (res[k].g = best[m]));
+    });
+  }
+  return res;
+}
+
+function build() {
+  const days = month(), plan = auto(days), closed = +st.need[6] === 0;
+  const AB = st.team.map(absMap);
+  const bases = st.team.map((p, i) => {
+    const r = plan[i], c = ciclo(p), nao = p.nao === "" ? -1 : +p.nao;
+    return days.map((x) => {
+      const sunOff = closed || nao === 6 || (x.gw + r.g) % c === 0; // rodízio contínuo: não recomeça a cada mês
+      let v;
+      if (x.hol && x.hol.closed) v = "FR";
+      else if (AB[i].has(x.iso)) v = AB[i].get(x.iso);
+      else if (x.wd === nao) v = "F";
+      else if (x.wd === 6) v = sunOff ? "F" : "T";
+      else v = x.wd === r.a || (x.wd === r.b && !sunOff) ? "F" : "T";
+      return { v };
+    });
+  });
+  // trocas manuais entram antes dos ajustes: o rodízio e os dias seguidos passam a considerá-las
+  bases.forEach((b, i) => days.forEach((x, j) => { const o = st.ov[st.team[i].id + "|" + x.iso]; if (o) { b[j].v = o; b[j].lk = true; } }));
+  const work = days.map((x, k) => bases.filter((b) => b[k].v === "T").length);
+  const wk = {};
+  days.forEach((x, j) => (wk[x.gw] = wk[x.gw] || []).push(j));
+  const fixed = (i, j) => { const p = st.team[i], x = days[j]; return String(x.wd) === String(p.nao) || (p.a !== "" && String(x.wd) === String(p.a)); };
+  // semanas incompletas nas pontas: 2 repousos por semana civil, contando o que o mês anterior já deu
+  Object.values(wk).forEach((js) => {
+    const mon = addD(days[js[0]].iso, -days[js[0]].wd);
+    bases.forEach((base, i) => {
+      const id = st.team[i].id;
+      let tgt = js.length === 7 ? 2 : Math.round((2 * js.length) / 7);
+      const before = [];
+      for (let d = mon; d < days[js[0]].iso; d = addD(d, 1)) before.push(d < RULE_START ? "pre" : histGet(id, d));
+      if (js.length < 7 && before.length && before.every((v) => v != null && v !== "pre")) {
+        const tail = 7 - before.length - js.length; // dias da semana que caem depois do fim do mês
+        if (tail === 0) tgt = Math.max(0, 2 - before.filter(isRest).length);
+      }
+      let have = js.filter((j) => isRest(base[j].v)).length;
+      const pt = partners(i);
+      while (have < tgt) {
+        const cand = js.filter((j) => base[j].v === "T" && !base[j].lk);
+        if (!cand.length) break;
+        const score = (j) => work[j] - needOf(days[j]) - (pt.some((q) => bases[q][j].v !== "T") ? 100 : 0) - (days[j].wd >= 4 ? 0.3 : 0) - (days[j].wd === 6 ? 5 : 0) - (work[j] - needOf(days[j]) <= 0 ? 20 : 0);
+        cand.sort((x, y) => score(y) - score(x));
+        const j = cand[0];
+        if (js.length < 7 && score(j) < -50) break;
+        base[j].v = "F"; work[j]--; have++;
+      }
+    });
+  });
+  const minM = Math.ceil((2 * days.length) / 7);
+  bases.forEach((base, i) => {
+    const pt = partners(i);
+    let have = base.filter((c) => isRest(c.v)).length;
+    while (have < minM) {
+      const cand = days.map((x, j) => j).filter((j) => base[j].v === "T" && !base[j].lk);
+      if (!cand.length) break;
+      const sc = (j) => work[j] - needOf(days[j]) - (pt.some((q) => bases[q][j].v !== "T") ? 100 : 0) + (wk[days[j].gw].length < 7 ? 1 : 0) - (days[j].wd === 6 ? 2 : 0);
+      cand.sort((x, y) => sc(y) - sc(x));
+      const j = cand[0];
+      if (sc(j) < -50) break;
+      base[j].v = "F"; work[j]--; have++;
+    }
+  });
+  // rodízio de domingo com o histórico: nunca passar do limite somando os domingos do mês anterior
+  if (days.length && !closed)
+    bases.forEach((b, i) => {
+      const p = st.team[i], L = sunLim(p);
+      let run = priorRun(p.id, days[0].iso, 7).run;
+      days.forEach((x, j) => {
+        if (x.wd !== 6) return;
+        if (b[j].v !== "T") { run = 0; return; }
+        run++;
+        if (run <= L || b[j].lk) return; // troca manual que viola a regra fica e é apontada na conferência
+        b[j].v = "F"; work[j]--; run = 0;
+        const js = wk[x.gw];
+        const rests = js.filter((k) => isRest(b[k].v)).length;
+        if (js.length === 7 && rests > 2) {
+          const back = js.filter((k) => k !== j && b[k].v === "F" && !b[k].lk && days[k].wd !== 6 && !fixed(i, k));
+          back.sort((a2, b2) => work[a2] - needOf(days[a2]) - (work[b2] - needOf(days[b2])));
+          if (back.length) { b[back[0]].v = "T"; work[back[0]]++; }
+        }
+      });
+    });
+  // dias seguidos com o histórico: no máximo 6 dias de trabalho sem repouso
+  if (days.length)
+    bases.forEach((b, i) => {
+      let run = priorRun(st.team[i].id, days[0].iso, 1).run;
+      days.forEach((x, j) => {
+        if (b[j].v !== "T") { run = 0; return; }
+        run++;
+        if (run > 6 && !b[j].lk) { b[j].v = "F"; work[j]--; run = 0; }
+      });
+    });
+  for (let pass = 0; pass < 3; pass++)
+    days.forEach((x, k) => {
+      let short = needOf(x) - work[k];
+      while (short > 0) {
+        let done = false;
+        for (let i = 0; i < bases.length && !done; i++) {
+          const p = st.team[i], b = bases[i];
+          if (b[k].v !== "F" || b[k].lk || x.wd === 6 || String(x.wd) === String(p.nao)) continue;
+          const pt = partners(i);
+          const alt = wk[x.gw].filter((j) => j !== k && b[j].v === "T" && !b[j].lk && work[j] - needOf(days[j]) > 0 && !pt.some((q) => bases[q][j].v !== "T")); // folga levada para o domingo só aumenta o repouso dominical
+          if (!alt.length) continue;
+          alt.sort((a2, b2) => work[b2] - needOf(days[b2]) - (work[a2] - needOf(days[a2])));
+          const j = alt[0];
+          b[k].v = "T"; b[j].v = "F"; work[k]++; work[j]--; short--; done = true;
+        }
+        if (!done) break;
+      }
+    });
+  const rows = bases.map((base, i) => base.map((c, j) => { const o = st.ov[st.team[i].id + "|" + days[j].iso]; return { v: o || c.v, ov: !!o }; }));
+  return { days, plan, rows, AB };
+}
+
+function check(B) {
+  const { days, rows, AB } = B, iss = [], bad = new Set(), warn = [], pend = [], hrs = {};
+  const cov = days.map((x, j) => ({ w: rows.filter((r) => r[j].v === "T").length, need: needOf(x) }));
+  if (!days.length) {
+    pend.push({ nm: "Período", e: ["Escolha um início a partir de 16/12/2026. Antes disso valem as regras antigas (44h e 1 repouso), que o gerador não monta."] });
+    return { iss, bad, cov, warn, pend, hrs };
+  }
+  const start = days[0].iso, end = days[days.length - 1].iso;
+  const ix = {};
+  days.forEach((x, j) => (ix[x.iso] = j));
+  const minF = Math.ceil((2 * days.length) / 7);
+  new Set(days.map((x) => +x.iso.slice(0, 4))).forEach((y) => {
+    if (!SUP.includes(y)) pend.push({ nm: "Feriados", e: [`Os feriados nacionais de ${y} não estão no calendário do gerador (ele cobre ${SUP[0]} a ${SUP[SUP.length - 1]}). Cadastre-os à mão.`] });
+  });
+  // capacidade
+  const avail = (i, x) => !(x.hol && x.hol.closed) && !AB[i].has(x.iso) && String(x.wd) !== String(st.team[i].nao);
+  const cap = [], wkd = {};
+  days.forEach((x) => (wkd[x.gw] = wkd[x.gw] || []).push(x));
+  Object.values(wkd).forEach((ws) => {
+    if (ws.length < 7) return;
+    const need = ws.reduce((a, x) => a + needOf(x), 0);
+    const sup = st.team.reduce((a, p, i) => a + Math.min(5, ws.filter((x) => avail(i, x)).length), 0);
+    if (need > sup) cap.push(`Semana de ${brs(ws[0].iso)} a ${brs(ws[6].iso)}: a operação precisa de ${need} dias de trabalho e a equipe oferece no máximo ${sup}. ${need - sup > 1 ? "Faltam" : "Falta"} ${need - sup}.`);
+  });
+  days.forEach((x) => {
+    const n = needOf(x), a = st.team.filter((p, i) => avail(i, x)).length;
+    if (n > a) cap.push(`${DN[x.wd]} ${brs(x.iso)}: precisa de ${n} e só ${a} podem trabalhar.`);
+  });
+  if (cap.length) iss.push({ nm: "Não fecha com esta equipe", e: [...cap.slice(0, 8), "Saídas: contratar (inteiro ou meio período), reduzir o mínimo de algum dia ou rever férias e restrições."] });
+  let histMiss = false;
+  st.team.forEach((p, i) => {
+    const nm = p.n || "Funcionário " + (i + 1), r = rows[i], e = [], w = [];
+    const val = (iso) => (iso >= start ? (ix[iso] != null ? r[ix[iso]].v : null) : iso < RULE_START ? null : histGet(p.id, iso));
+    // repousos no mês
+    if (r.filter((x) => isRest(x.v)).length < minF) e.push(`Só ${r.filter((x) => isRest(x.v)).length} repousos no período (mínimo ${minF}).`);
+    // dias seguidos, contando o fim do mês anterior
+    let run = [], unk = false;
+    for (let d = addD(start, -7); d <= end; d = addD(d, 1)) {
+      const v = val(d);
+      if (v == null) { if (d < start && d >= RULE_START) unk = true; run = []; continue; }
+      if (v === "T") { run.push(d); if (run.length === 7 && d >= start) e.push(`${run.length} ou mais dias seguidos de trabalho a partir de ${brs(run[0])} (máximo 6).`); }
+      else run = [];
+    }
+    // rodízio de domingo em janela móvel que atravessa meses e anos
+    const L = sunLim(p);
+    let srun = [], sunk = false;
+    const firstSun = addD(start, -HIST_BACK - wdOf(addD(start, -HIST_BACK)) + 6);
+    const viol = [];
+    for (let s = firstSun; s <= end; s = addD(s, 7)) {
+      const v = val(s);
+      if (v == null) { if (s < start && s >= RULE_START) sunk = true; srun = []; continue; }
+      if (v === "T") { srun.push(s); if (srun.length > L && s >= start) { if (viol.length && viol[viol.length - 1][0] === srun[0]) viol.pop(); viol.push(srun.slice()); } }
+      else srun = [];
+    }
+    if (+st.need[6] > 0) {
+      const lastSunBefore = addD(start, -(wdOf(start) === 6 ? 7 : wdOf(start) + 1));
+      if (lastSunBefore >= RULE_START && histGet(p.id, lastSunBefore) == null) histMiss = true;
+    }
+    viol.forEach((v) => {
+      const list = v.map(brs).join(", ");
+      if (p.s === "F") e.push(`Trabalha em domingos seguidos (${list}): mulheres folgam domingo sim, domingo não (CLT, art. 386).`);
+      else if (st.com === "1") e.push(`${v.length} domingos seguidos de trabalho (${list}). No comércio a folga cai no domingo ao menos 1 vez a cada 3 semanas (Lei 10.101/2000, art. 6º).`);
+      else w.push(`${v.length} domingos seguidos de trabalho (${list}). Nas demais atividades, o repouso deve cair no domingo preferencialmente 1 vez a cada 4 semanas (Portaria MTE 2.041/2026).`);
+    });
+    if (unk || sunk) histMiss = true;
+    // repousos por semana civil (segunda a domingo), incluindo a semana que cruza o mês
+    const weeks = [...new Set(days.map((x) => x.gw))];
+    const h = daily(p);
+    const wl = [];
+    weeks.forEach((g) => {
+      const mon = addD(days.find((x) => x.gw === g).iso, -days.find((x) => x.gw === g).wd);
+      const ds = Array.from({ length: 7 }, (_, k) => addD(mon, k));
+      const vs = ds.map(val);
+      const future = ds.some((d) => d > end);
+      const full = vs.every((v) => v != null);
+      const known = ds.filter((d, k) => vs[k] != null);
+      const rests = vs.filter(isRest).length;
+      if (st.ac !== "1") {
+        if (full) { if (rests < 2) e.push(`Só ${rests} repouso${rests === 1 ? "" : "s"} na semana de ${brs(ds[0])} a ${brs(ds[6])} (mínimo 2).`); }
+        else if (!future) {
+          const need = Math.round((2 * known.length) / 7);
+          if (rests < need) e.push(`Só ${rests} repouso${rests === 1 ? "" : "s"} nos dias ${brs(known[0])} a ${brs(known[known.length - 1])} da semana (mínimo ${need} na parte conferida).`);
+        }
+      }
+      if (h != null) {
+        const worked = vs.filter((v) => v === "T").length;
+        const capw = ds.reduce((a, d) => a + capW(d) / 7, 0);
+        const tot = worked * h;
+        wl.push({ a: ds[0], b: ds[6], tot, part: !full });
+        if (full && tot > capw + 1e-6) e.push(`Semana de ${brs(ds[0])} a ${brs(ds[6])}: ${fmtH(tot)} escaladas (limite ${fmtH(capw)}${ds.some((d) => capW(d) !== capW(ds[0])) ? ", proporcional à mudança de regra no meio da semana" : ""}).`);
+      }
+    });
+    if (h != null) hrs[i] = { contr: h * 5, wl };
+    // jornada diária por data, intervalo e descanso entre expedientes
+    if (h == null) e.push("Informe entrada e saída.");
+    else {
+      const over = days.filter((x, j) => r[j].v === "T" && h > dayLim(x.iso) + 1e-6);
+      if (over.length) {
+        const f = over[0].iso, lim = dayLim(f);
+        const msg = lim === 8.4 ? `${fmtH(h)} por dia: acima de 8h24.` : f >= R40 ? `${fmtH(h)} por dia: a partir de 16/12/2027 o limite é 8h por dia (40h por semana). Dias afetados: ${over.map((x) => brs(x.iso)).join(", ")}.` : `${fmtH(h)} por dia: o limite é 8h (a opção das 8h24 está desligada).`;
+        (st.ac === "1" ? w : e).push(msg + (st.ac === "1" ? " Confira se o acordo coletivo autoriza essa compensação." : ""));
+      }
+      if (h > 6 && (+p.i || 0) < 60) e.push("Intervalo menor que 1h para jornada acima de 6h (CLT, art. 71).");
+      if (h > 4 && h <= 6 && (+p.i || 0) < 15) e.push("Intervalo menor que 15 min (CLT, art. 71, § 1º).");
+      if ((+p.i || 0) > 120) w.push("Intervalo maior que 2h só com acordo escrito ou convenção coletiva (CLT, art. 71).");
+      if (span(p) > 13 * 60) e.push("Menos de 11h de descanso entre um expediente e outro (CLT, art. 66).");
+    }
+    // férias e afastamentos
+    const ps = (p.per || []).filter((q) => q);
+    ps.forEach((q, k) => {
+      if (!validIso(q.ini) || !validIso(q.fim)) e.push("Férias ou afastamento sem data de início ou de fim.");
+      else if (q.fim < q.ini) e.push(`Período de ${br(q.ini)} a ${br(q.fim)}: o fim vem antes do início.`);
+      else {
+        if (q.t !== "FE" && q.t !== "AF" && q.fim >= start && q.ini <= end) e.push(`Período de ${brs(q.ini)} a ${brs(q.fim)}: diga se é férias ou afastamento. Até lá, a pessoa fica fora da escala nesses dias (aparece como ?).`);
+        ps.slice(k + 1).forEach((o) => { if (validIso(o.ini) && validIso(o.fim) && o.ini <= q.fim && q.ini <= o.fim) e.push(`Períodos de ${brs(q.ini)} a ${brs(q.fim)} e de ${brs(o.ini)} a ${brs(o.fim)} se sobrepõem.`); });
+      }
+    });
+    if (p.leg) e.push(`Férias ou afastamento escrito no formato antigo e não reconhecido: "${p.leg}". Cadastre o período nos campos novos e clique em "Já revisei".`);
+    const confl = days.filter((x, j) => r[j].ov && AB[i].has(x.iso) && r[j].v !== AB[i].get(x.iso)).map((x) => brs(x.iso));
+    if (confl.length) e.push(`Troca manual em ${confl.join(", ")} conflita com férias ou afastamento cadastrado. Desfaça a troca ou ajuste o período.`);
+    const badDay = days.filter((x, j) => r[j].v === "T" && (String(x.wd) === String(p.nao) || AB[i].has(x.iso) || (x.hol && x.hol.closed))).map((x) => brs(x.iso));
+    if (badDay.length) e.push(`Escalado em dia de férias, afastamento, restrição ou feriado com a empresa fechada: ${badDay.join(", ")}.`);
+    // feriado trabalhado: folga compensatória na mesma semana ou pagamento em dobro
+    days.forEach((x, j) => {
+      if (!(x.hol && !x.hol.closed && r[j].v === "T")) return;
+      const mon = addD(x.iso, -x.wd);
+      const ds = Array.from({ length: 7 }, (_, k) => addD(mon, k));
+      const vs = ds.map(val);
+      if (vs.every((v) => v != null) && vs.filter(isRest).length >= 3) return;
+      w.push(`Trabalha no feriado ${brs(x.iso)} (${x.hol.n}). Sem folga compensatória na mesma semana, o dia é pago em dobro (Lei 605/1949, art. 9º).`);
+    });
+    if (e.length) { bad.add(i); iss.push({ nm, e }); }
+    if (w.length) warn.push({ nm, e: w });
+  });
+  if (histMiss)
+    pend.push({ nm: "Histórico", e: [`A escala anterior a ${brs(start)} não está salva neste navegador. O rodízio de domingo, os dias seguidos e a semana que cruza o mês foram conferidos só a partir de ${brs(start)}. Para conferir a virada, gere antes o mês anterior neste aparelho ou restaure a cópia de segurança.`] });
+  days.filter((x) => x.hol && !x.hol.closed).forEach((x) => {
+    if (st.com === "1" && x.hol.f.aut !== "1")
+      pend.push({ nm: `Feriado ${brs(x.iso)} aberto`, e: ["No comércio, abrir em feriado depende de autorização em convenção coletiva e da lei municipal (Lei 10.101/2000, art. 6º-A). A escala foi montada, mas a abertura não está confirmada. Depois de conferir, marque “Autorização confirmada” no feriado."] });
+    if (st.com !== "1" && x.hol.f.aut !== "1")
+      pend.push({ nm: `Feriado ${brs(x.iso)} aberto`, e: ["Trabalhar em feriado exige autorização para a atividade (Portaria MTE 2.041/2026, art. 5º). Depois de conferir, marque “Autorização confirmada” no feriado."] });
+  });
+  if (st.ac !== "1" && st.h824 === "1" && start < R40 && st.team.some((p) => (daily(p) || 0) > 8 + 1e-6))
+    pend.push({ nm: "8h24 por dia", e: ["Sem acordo coletivo, as 8h24 por dia se apoiam na liminar do ministro Flávio Dino nas ADIs 8041 e 8042 (12/11/2026), válida até 15/12/2027. O Plenário do STF ainda vai julgar o mérito. Se a decisão mudar, o limite volta a 8h por dia."] });
+  st.pairs.forEach(([a, b]) => {
+    const i = st.team.findIndex((p) => p.n === a), j = st.team.findIndex((p) => p.n === b);
+    if (i < 0 || j < 0 || i === j) return;
+    const both = days.filter((x, k) => needOf(x) > 0 && rows[i][k].v !== "T" && rows[j][k].v !== "T").map((x) => brs(x.iso));
+    if (both.length) { bad.add(i); bad.add(j); iss.push({ nm: `${a} e ${b}`, e: [`Folgam juntos nos dias ${both.join(", ")} (não podem folgar no mesmo dia).`] }); }
+  });
+  const lack = cov.map((c, j) => (c.w < c.need ? brs(days[j].iso) : null)).filter(Boolean);
+  if (lack.length) iss.push({ nm: "Cobertura", e: [`Falta gente nos dias ${lack.join(", ")}.`] });
+  return { iss, bad, cov, warn, pend, hrs };
+}
+
+function saveHist(B) {
+  B.days.forEach((x, j) => {
+    const h = (st.hist[x.iso] = st.hist[x.iso] || {});
+    st.team.forEach((p, i) => (h[p.id] = B.rows[i][j].v));
+  });
+  const keys = Object.keys(st.hist).sort();
+  const lim = keys.length ? addD(keys[keys.length - 1], -150) : "";
+  keys.forEach((k) => { if (k < lim) delete st.hist[k]; });
+}
+const cls = (v) => (v === "?" ? "PD" : v);
+
+function render() {
+  const B = build(), C = check(B);
+  B.chk = C;
+  window.__B = B;
+  $("mt").textContent = per();
+  let h = "<thead><tr><th class='nm'>Funcionário</th>" + B.days.map((x) => `<th data-iso="${x.iso}" class="${x.wd === 6 ? "sun" : ""}${x.hol ? " hol" : ""}" title="${x.hol ? esc(x.hol.n) : ""}">${x.d}<br><span style="font-weight:400">${x.hol ? "Fer" : DN[x.wd]}</span></th>`).join("") + "</tr></thead><tbody>";
+  st.team.forEach((p, i) => {
+    h += `<tr class="${C.bad.has(i) ? "err" : ""}"><td class="nm" title="${esc(p.n)}">${esc(p.n || "Funcionário " + (i + 1))}</td>` +
+      B.rows[i].map((c, j) => `<td class="${cls(c.v)} ${c.ov ? "ov" : ""} ${B.days[j].wd === 6 && c.v === "T" ? "sun" : ""}"><button class="c" type="button" data-k="${p.id}|${B.days[j].iso}" data-v="${c.v}" aria-label="${esc(p.n)} dia ${brs(B.days[j].iso)}: ${c.v}">${c.v}</button></td>`).join("") + "</tr>";
+  });
+  h += `<tr class="cov"><td class="nm">Trabalhando</td>` + C.cov.map((c) => `<td class="${c.w < c.need ? "lack" : "okc"}">${c.w}${c.need ? "/" + c.need : ""}</td>`).join("") + "</tr></tbody>";
+  $("grid").innerHTML = h;
+  const n = C.iss.reduce((a, b) => a + b.e.length, 0), m = C.warn.length + C.pend.length;
+  $("vBig").textContent = n ? n + (n > 1 ? " pontos" : " ponto") : m ? "Sem erros" : "Tudo certo";
+  $("vBig").className = "big " + (n ? "bad" : m ? "warn" : "ok");
+  $("vSub").textContent = n ? "para corrigir antes de imprimir" : m ? `Passou nas regras conferidas. Leia ${m > 1 ? "as " + m + " observações" : "a observação"} abaixo antes de imprimir.` : "A escala atende às regras conferidas.";
+  if (C.iss.length && C.iss[0].nm.startsWith("Não fecha")) $("vSub").textContent = "A equipe não cobre a necessidade. Veja os detalhes abaixo.";
+  $("vList").innerHTML =
+    C.iss.map((o) => `<li><b>${esc(o.nm)}</b>${o.e.map(esc).join("<br>")}</li>`).join("") +
+    C.warn.map((o) => `<li class="w"><b>Atenção · ${esc(o.nm)}</b>${o.e.map(esc).join("<br>")}</li>`).join("") +
+    C.pend.map((o) => `<li class="p"><b>A confirmar · ${esc(o.nm)}</b>${o.e.map(esc).join("<br>")}</li>`).join("");
+  $("bAl").textContent = n ? `Ver ${n} ${n > 1 ? "pontos" : "ponto"}` : m ? `Ver ${m} ${m > 1 ? "observações" : "observação"}` : "Conferência";
+  $("wkn").innerHTML = [...new Set(B.days.map((x) => x.gw))].map((g) => { const ds = B.days.filter((x) => x.gw === g); return `<button type="button" data-wk="${ds[0].iso}">${brs(ds[0].iso)}–${brs(ds[ds.length - 1].iso)}</button>`; }).join("");
+  st.team.forEach((p, i) => {
+    const el = document.querySelector(`[data-h="${p.id}"]`), d = daily(p), hh = C.hrs[i];
+    if (!el) return;
+    if (d == null) { el.textContent = "–"; return; }
+    const full = hh ? hh.wl.filter((x) => !x.part) : [];
+    const lo = full.length ? Math.min(...full.map((x) => x.tot)) : null, hi = full.length ? Math.max(...full.map((x) => x.tot)) : null;
+    el.innerHTML = `${fmtH(d)}/dia · contrato ${fmtH(d * 5)}/sem` + (lo != null ? `<br><small>Escalado: ${lo === hi ? fmtH(lo) : fmtH(lo) + " a " + fmtH(hi)} por semana${lo < d * 5 - 1e-6 ? ` (${fmtH(lo - d * 5)} na semana mais leve)` : ""}</small>` : "");
+  });
+  $("note").textContent = notice;
+  $("note").hidden = !notice;
+  saveHist(B);
+  if ($("pv").classList.contains("on")) sheet();
+  save();
+}
+
+function pairsForm() {
+  const names = st.team.map((p) => p.n).filter(Boolean);
+  const sel = (v, k, x) => `<select data-p="${k}" data-x="${x}" aria-label="Funcionário"><option value="">Escolha</option>${names.map((n) => `<option ${n === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+  $("pairs").innerHTML = st.pairs.length
+    ? st.pairs.map((p, k) => `<div class="pairrow">${sel(p[0], k, 0)}<span style="font-size:13px;color:var(--mut)">não folga junto com</span>${sel(p[1], k, 1)}<button class="x" type="button" data-pdel="${k}" aria-label="Remover dupla" style="border-color:var(--line);color:var(--mut)">✕</button></div>`).join("")
+    : `<p style="margin:0;font-size:14px;color:var(--mut)">Nenhuma dupla cadastrada.</p>`;
+}
+function fersForm() {
+  const list = st.fer.map((f, k) => ({ f, k })).sort((a, b) => (a.f.d || "9").localeCompare(b.f.d || "9"));
+  $("fers").innerHTML = list.map(({ f, k }) => `<div class="ferrow" style="${f.d && f.d.slice(0, 7) === st.mes ? "" : "opacity:.6"}">
   <input type="date" data-fer="${k}" data-fk="d" value="${esc(f.d)}" aria-label="Data"><input data-fer="${k}" data-fk="n" value="${esc(f.n)}" placeholder="Nome do feriado" aria-label="Nome">
-  <select data-fer="${k}" data-fk="abre" aria-label="Empresa abre?"><option value="0" ${f.abre!=="1"?"selected":""}>Empresa fecha</option><option value="1" ${f.abre==="1"?"selected":""}>Empresa abre</option></select>
-  <button class="x" type="button" data-fdel="${k}" aria-label="Remover feriado" style="border-color:var(--line);color:var(--mut)">✕</button></div>`).join("")+`<p style="font-size:12px;color:var(--mut);margin:4px 0 0">Feriados fora do mês escolhido aparecem mais claros.</p>`}
-function opts(v,auto){return(auto?`<option value="">Automático</option>`:"")+DN.slice(0,6).map((d,i)=>`<option value="${i}" ${String(v)===String(i)?"selected":""}>${d}</option>`).join("")}
-function form(){
- ["Nome","Cnpj","Resp","Func"].forEach(k=>$("f"+k).value=st[k.toLowerCase()]??"");$("fMes").value=st.mes+"-"+String(+st.ini||1).padStart(2,"0");$("fCom").value=st.com;$("fAc").value=st.ac;$("fH").value=st.h824;
- $("need").innerHTML=DN.map((d,i)=>`<label>${d}<input type="number" min="0" inputmode="numeric" id="n${i}" value="${+st.need[i]||0}"></label>`).join("");
- $("team").innerHTML=st.team.map((p,i)=>`<tr data-i="${i}">
+  <select data-fer="${k}" data-fk="abre" aria-label="Empresa abre?"><option value="0" ${f.abre !== "1" ? "selected" : ""}>Empresa fecha</option><option value="1" ${f.abre === "1" ? "selected" : ""}>Empresa abre</option></select>
+  <button class="x" type="button" data-fdel="${k}" aria-label="Remover feriado" style="border-color:var(--line);color:var(--mut)">✕</button>
+  <span class="ftag">${f.tipo === "nac" ? "Nacional" : "Estadual ou municipal"}</span>${f.abre === "1" ? `<select class="faut" data-fer="${k}" data-fk="aut" aria-label="Autorização para abrir"><option value="0" ${f.aut !== "1" ? "selected" : ""}>Autorização para abrir: a confirmar</option><option value="1" ${f.aut === "1" ? "selected" : ""}>Autorização confirmada (convenção e lei municipal)</option></select>` : ""}</div>`).join("") +
+    `<p style="font-size:12px;color:var(--mut);margin:4px 0 0">Feriados fora do mês escolhido aparecem mais claros. Nacionais cadastrados de ${SUP[0]} a ${SUP[SUP.length - 1]}.</p>`;
+}
+function opts(v, autoOpt) {
+  return (autoOpt ? `<option value="">Automático</option>` : "") + DN.slice(0, 6).map((d, i) => `<option value="${i}" ${String(v) === String(i) ? "selected" : ""}>${d}</option>`).join("");
+}
+function perForm(p) {
+  const rows = p.per.map((q, k) => `<div class="per${q.t !== "FE" && q.t !== "AF" ? " amb" : ""}">
+    <select data-per="${k}" data-pk="t" aria-label="Tipo">${q.t !== "FE" && q.t !== "AF" ? `<option value="?" selected>Classificar…</option>` : ""}<option value="FE" ${q.t === "FE" ? "selected" : ""}>Férias</option><option value="AF" ${q.t === "AF" ? "selected" : ""}>Afastamento</option></select>
+    <input type="date" data-per="${k}" data-pk="ini" value="${esc(q.ini)}" aria-label="Início"><input type="date" data-per="${k}" data-pk="fim" value="${esc(q.fim)}" aria-label="Fim">
+    <button class="x" type="button" data-perdel="${k}" aria-label="Remover período" style="border-color:var(--line);color:var(--mut)">✕</button></div>`).join("");
+  const leg = p.leg ? `<p class="leg">Texto antigo: “${esc(p.leg)}” <button type="button" data-legok="1">Já revisei</button></p>` : "";
+  return `<div class="pers">${rows}${leg}<button type="button" class="padd" data-peradd="1">+ Férias ou afastamento</button></div>`;
+}
+function form() {
+  ["Nome", "Cnpj", "Resp", "Func"].forEach((k) => ($("f" + k).value = st[k.toLowerCase()] ?? ""));
+  $("fMes").value = st.mes + "-" + pad(+st.ini || 1);
+  $("fCom").value = st.com;
+  $("fAc").value = st.ac;
+  $("fH").value = st.h824;
+  $("need").innerHTML = DN.map((d, i) => `<label>${d}<input type="number" min="0" inputmode="numeric" id="n${i}" value="${+st.need[i] || 0}"></label>`).join("");
+  $("team").innerHTML = st.team.map((p, i) => `<tr data-i="${i}">
   <td data-l="Nome"><input data-f="n" value="${esc(p.n)}" aria-label="Nome"></td><td data-l="Função"><input data-f="f" value="${esc(p.f)}" aria-label="Função"></td>
-  <td data-l="Sexo"><select data-f="s" aria-label="Sexo"><option ${p.s==="F"?"selected":""}>F</option><option ${p.s==="M"?"selected":""}>M</option></select></td>
+  <td data-l="Sexo"><select data-f="s" aria-label="Sexo"><option ${p.s === "F" ? "selected" : ""}>F</option><option ${p.s === "M" ? "selected" : ""}>M</option></select></td>
   <td data-l="Entrada"><input type="time" data-f="e" value="${esc(p.e)}" aria-label="Entrada"></td><td data-l="Saída"><input type="time" data-f="o" value="${esc(p.o)}" aria-label="Saída"></td>
   <td data-l="Intervalo (min)"><input type="number" min="0" data-f="i" value="${esc(p.i)}" aria-label="Intervalo"></td>
-  <td data-l="Folga fixa"><select data-f="a" aria-label="Folga fixa">${opts(p.a,1)}</select></td><td data-l="2ª folga*"><select data-f="b" aria-label="Segunda folga">${opts(p.b,1)}</select></td>
-  <td data-l="Grupo domingo"><select data-f="g" aria-label="Grupo domingo"><option value="">Automático</option>${[1,2,3,4].map(g=>`<option ${String(p.g)===String(g)?"selected":""}>${g}</option>`).join("")}</select></td>
-  <td data-l="Não trabalha em"><select data-f="nao" aria-label="Não trabalha em"><option value="">Nenhum</option>${DN.map((d,k)=>`<option value="${k}" ${String(p.nao)===String(k)?"selected":""}>${d}</option>`).join("")}</select></td>
-  <td data-l="Férias ou afastamento"><input data-f="aus" value="${esc(p.aus)}" placeholder="18/01 a 22/01" aria-label="Férias ou afastamento" style="min-width:150px"></td>
-  <td data-l="Horas" class="hrs" data-h="${i}"></td><td data-l=""><button class="x" type="button" data-del="${i}" aria-label="Remover">✕</button></td></tr>`).join("");pairsForm();fersForm()}
+  <td data-l="Folga fixa"><select data-f="a" aria-label="Folga fixa">${opts(p.a, 1)}</select></td><td data-l="2ª folga*"><select data-f="b" aria-label="Segunda folga">${opts(p.b, 1)}</select></td>
+  <td data-l="Grupo domingo"><select data-f="g" aria-label="Grupo domingo"><option value="">Automático</option>${[1, 2, 3, 4].map((g) => `<option ${String(p.g) === String(g) ? "selected" : ""}>${g}</option>`).join("")}</select></td>
+  <td data-l="Não trabalha em"><select data-f="nao" aria-label="Não trabalha em"><option value="">Nenhum</option>${DN.map((d, k) => `<option value="${k}" ${String(p.nao) === String(k) ? "selected" : ""}>${d}</option>`).join("")}</select></td>
+  <td data-l="Férias e afastamentos">${perForm(p)}</td>
+  <td data-l="Horas" class="hrs" data-h="${p.id}"></td><td data-l=""><button class="x" type="button" data-del="${i}" aria-label="Remover">✕</button></td></tr>`).join("");
+  pairsForm();
+  fersForm();
+}
 
-document.addEventListener("input",e=>{const t=e.target;
- if(t.dataset.fer!=null){st.fer[+t.dataset.fer][t.dataset.fk]=t.value;render();return}
- if(t.dataset.p!=null){st.pairs[+t.dataset.p][+t.dataset.x]=t.value;render();return}
- if(t.closest("#team")){const i=+t.closest("tr").dataset.i;const old=st.team[i].n;st.team[i][t.dataset.f]=t.value;
-  if(t.dataset.f==="n"){st.pairs.forEach(p=>{if(p[0]===old)p[0]=t.value;if(p[1]===old)p[1]=t.value});if(e.type==="change"||!t.matches(":focus"))pairsForm()}
-  render();return}
- if(t.id&&/^n\d$/.test(t.id)){st.need[+t.id[1]]=t.value;render();return}
- const map={fNome:"nome",fCnpj:"cnpj",fResp:"resp",fFunc:"func",fMes:"mes",fCom:"com",fAc:"ac",fH:"h824"};
- if(map[t.id]){if(t.id==="fMes"&&!t.value)return;if(t.id==="fMes")st.ov={};st[map[t.id]]=t.value;if(t.id==="fMes"){st.ini=+t.value.slice(8,10)||1;st.mes=t.value.slice(0,7)}render()}});
-$("grid").addEventListener("click",e=>{const b=e.target.closest("button.c");if(!b)return;const seq=["T","F","FE","AF"];const nx=seq[(seq.indexOf(b.dataset.v)+1)%4];
- st.ov[b.dataset.k]=nx;render();const nb=document.querySelector(`[data-k="${b.dataset.k}"]`);if(nb)nb.focus()});
-$("team").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const gone=st.team[+b.dataset.del].n;st.team.splice(+b.dataset.del,1);st.pairs=st.pairs.filter(p=>p[0]!==gone&&p[1]!==gone);st.ov={};form();render()});
-document.addEventListener("change",e=>{if(e.target.matches('#team input[data-f="n"]'))pairsForm()});
-$("pairs").addEventListener("click",e=>{const b=e.target.closest("[data-pdel]");if(!b)return;st.pairs.splice(+b.dataset.pdel,1);pairsForm();render()});
-$("fers").addEventListener("click",e=>{const b=e.target.closest("[data-fdel]");if(!b)return;st.fer.splice(+b.dataset.fdel,1);fersForm();render()});
-$("bFer").onclick=()=>{st.fer.push({d:st.mes+"-01",n:"",abre:"0"});fersForm();render()};
-document.addEventListener("change",e=>{if(e.target.dataset.fer!=null&&e.target.dataset.fk==="d")fersForm();if(e.target.id==="fMes")fersForm()});
-$("bPair").onclick=()=>{st.pairs.push(["",""]);pairsForm();save()};
-$("bAdd").onclick=()=>{st.team.push({n:"",f:"",s:"M",e:"08:00",o:"17:24",i:60,a:"",b:"",g:"",nao:"",aus:""});form();render();const ins=document.querySelectorAll('#team input[data-f="n"]');ins[ins.length-1].focus()};
-$("bReset").onclick=()=>{st=ex();form();render()};
-$("bGen").onclick=()=>{st.ov={};render()};
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.fer != null) { st.fer[+t.dataset.fer][t.dataset.fk] = t.value; if (t.dataset.fk === "abre") fersForm(); render(); return; }
+  if (t.dataset.p != null) { st.pairs[+t.dataset.p][+t.dataset.x] = t.value; render(); return; }
+  if (t.dataset.per != null) { const p = st.team[+t.closest("tr").dataset.i]; p.per[+t.dataset.per][t.dataset.pk] = t.value; if (t.dataset.pk === "t") $("team").querySelector(`tr[data-i="${t.closest("tr").dataset.i}"] td[data-l="Férias e afastamentos"]`).innerHTML = perForm(p); render(); return; }
+  if (t.closest("#team") && t.dataset.f) {
+    const i = +t.closest("tr").dataset.i, old = st.team[i].n;
+    st.team[i][t.dataset.f] = t.value;
+    if (t.dataset.f === "n") { st.pairs.forEach((p) => { if (p[0] === old) p[0] = t.value; if (p[1] === old) p[1] = t.value; }); if (e.type === "change" || !t.matches(":focus")) pairsForm(); }
+    render();
+    return;
+  }
+  if (t.id && /^n\d$/.test(t.id)) { st.need[+t.id[1]] = t.value; render(); return; }
+  const map = { fNome: "nome", fCnpj: "cnpj", fResp: "resp", fFunc: "func", fMes: "mes", fCom: "com", fAc: "ac", fH: "h824" };
+  if (map[t.id]) {
+    if (t.id === "fMes") { if (!validIso(t.value)) return; st.ini = +t.value.slice(8, 10) || 1; st.mes = t.value.slice(0, 7); } // trocar o mês não apaga trocas manuais nem histórico
+    else st[map[t.id]] = t.value;
+    render();
+  }
+});
+$("grid").addEventListener("click", (e) => {
+  const b = e.target.closest("button.c");
+  if (!b) return;
+  const seq = ["T", "F", "FE", "AF"];
+  st.ov[b.dataset.k] = seq[(seq.indexOf(b.dataset.v) + 1) % 4];
+  render();
+  const nb = document.querySelector(`[data-k="${b.dataset.k}"]`);
+  if (nb) nb.focus();
+});
+$("team").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr");
+  if (!tr) return;
+  const i = +tr.dataset.i, p = st.team[i];
+  const redo = () => { tr.querySelector('td[data-l="Férias e afastamentos"]').innerHTML = perForm(p); render(); };
+  if (e.target.closest("[data-peradd]")) { p.per.push({ t: "FE", ini: st.mes + "-01", fim: st.mes + "-01" }); redo(); return; }
+  if (e.target.closest("[data-perdel]")) { p.per.splice(+e.target.closest("[data-perdel]").dataset.perdel, 1); redo(); return; }
+  if (e.target.closest("[data-legok]")) { p.leg = ""; redo(); return; }
+  const b = e.target.closest("[data-del]");
+  if (!b) return;
+  const gone = st.team[+b.dataset.del];
+  st.team.splice(+b.dataset.del, 1);
+  st.pairs = st.pairs.filter((q) => q[0] !== gone.n && q[1] !== gone.n);
+  Object.keys(st.ov).forEach((k) => { if (k.startsWith(gone.id + "|")) delete st.ov[k]; });
+  form();
+  render();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.matches('#team input[data-f="n"]')) pairsForm();
+  if (e.target.dataset.fer != null && e.target.dataset.fk === "d") fersForm();
+  if (e.target.id === "fMes") fersForm();
+});
+$("pairs").addEventListener("click", (e) => { const b = e.target.closest("[data-pdel]"); if (!b) return; st.pairs.splice(+b.dataset.pdel, 1); pairsForm(); render(); });
+$("fers").addEventListener("click", (e) => { const b = e.target.closest("[data-fdel]"); if (!b) return; st.fer.splice(+b.dataset.fdel, 1); fersForm(); render(); });
+$("bFer").onclick = () => { st.fer.push({ d: st.mes + "-01", n: "", abre: "0", tipo: "loc", aut: "0" }); fersForm(); render(); };
+$("bPair").onclick = () => { st.pairs.push(["", ""]); pairsForm(); save(); };
+const blank = () => ({ id: uid(), n: "", f: "", s: "M", e: "08:00", o: "17:24", i: 60, a: "", b: "", g: "", nao: "", per: [] });
+$("bAdd").onclick = () => { st.team.push(blank()); form(); render(); const ins = document.querySelectorAll('#team input[data-f="n"]'); ins[ins.length - 1].focus(); };
+$("bReset").onclick = () => { if (!confirm("Apagar os dados atuais e voltar ao exemplo? Salve uma cópia antes, se quiser guardar.")) return; st = ex(); form(); render(); };
+$("bGen").onclick = () => { const ds = new Set(month().map((x) => x.iso)); Object.keys(st.ov).forEach((k) => { if (ds.has(k.split("|")[1])) delete st.ov[k]; }); render(); };
+$("bAl").onclick = () => document.querySelector(".verdict").scrollIntoView({ behavior: "smooth", block: "start" });
+$("wkn").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-wk]");
+  if (!b) return;
+  const th = document.querySelector(`#grid th[data-iso="${b.dataset.wk}"]`), gw = document.querySelector(".gridw"), nm = document.querySelector("#grid th.nm");
+  if (th && gw) gw.scrollTo({ left: th.offsetLeft - (nm ? nm.offsetWidth : 0), behavior: "smooth" });
+});
 
-function sheetHTML(){const B=window.__B;const[y,m]=st.mes.split("-");
- return `<div class="shd"><img src="${BT}" alt=""><h2>Escala de revezamento mensal</h2></div><div class="meta"><b>Empresa:</b> ${esc(st.nome)} &nbsp;·&nbsp; <b>CNPJ:</b> ${esc(st.cnpj)} &nbsp;·&nbsp; <b>Período:</b> ${per().replace("Escala de ","")}<br><b>Funcionamento:</b> ${esc(st.func)} &nbsp;·&nbsp; <b>Responsável:</b> ${esc(st.resp)}</div>
- <table><thead><tr><th>Funcionário</th><th>Função</th><th>Horário</th><th>Interv.</th>${B.days.map(x=>`<th${x.hol?' style="background:#8a5a00"':""}>${x.d}<br>${x.hol?"Fer":DN[x.wd]}</th>`).join("")}<th style="min-width:130px">Ciência (assinatura)</th></tr></thead><tbody>
- ${st.team.map((p,i)=>`<tr><td class="l"><b>${esc(p.n)}</b></td><td class="l">${esc(p.f)}</td><td class="l">${esc(p.e)} às ${esc(p.o)}</td><td class="nw">${esc(p.i)} min</td>${B.rows[i].map(c=>`<td class="${c.v==="F"?"F":c.v==="FR"?"FR":""}">${c.v}</td>`).join("")}<td></td></tr>`).join("")}
- </tbody></table><p style="margin-top:10px">Legenda: T = trabalho · F = folga (repouso semanal remunerado) · FE = férias ou afastamento · AF = afastamento · FR = feriado (empresa fechada).${B.days.filter(x=>x.hol).length?" Feriados: "+B.days.filter(x=>x.hol).map(x=>x.d+" "+esc(x.hol.n)).join(", ")+".":""}<br>Escala com 2 repousos semanais de 24 horas e rodízio de domingos, conforme a EC 141/2026 e a Portaria MTE 2.041/2026.</p>
- <div class="sg"><div>______________________________________<br>${esc(st.resp)} — Responsável pela escala</div><div>Data: ____/____/________</div></div><div class="sfoot">Feito com o Kit Escala 5x2 · BS Costa Assessoria Contábil · muito+ que contabilidade</div>`}
-function sheet(){$("sheet").innerHTML=sheetHTML();const n=window.__B.chk.iss.length;$("pmsg").textContent=n?"Atenção: a escala ainda tem pontos a corrigir (veja a lista ao lado da escala).":""}
-$("bPrint").onclick=()=>{$("pv").classList.add("on");sheet();$("pv").scrollIntoView({behavior:"smooth"})};
-$("bClose").onclick=()=>$("pv").classList.remove("on");
-$("bDoPrint").onclick=()=>{try{window.print()}catch(e){}};
-let dl=null;
-const fname=ext=>`escala-${(st.nome||"empresa").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}-${st.mes}.${ext}`;
-async function saveFile(name,data,el){if(!dl){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith(".csv")?"text/csv;charset=utf-8":"text/html;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove();return}catch(e){}}try{if(!dl)throw 0;await dl.save({filename:name,data})}catch(e){$("pv").classList.add("on");sheet();$("pmsg").textContent="Não foi possível baixar aqui. Use a versão para impressão ou abra a página no seu site.";$("pv").scrollIntoView()}}
-$("bHtml").onclick=()=>{const css=[...document.querySelectorAll("style")].map(s=>s.textContent).join("").match(/\.sheet[^}]*}/g).join("");
- saveFile(fname("html"),`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala ${esc(st.nome)}</title><style>body{font-family:Montserrat,Arial,sans-serif;margin:16px}@page{size:A4 landscape;margin:8mm}${css}.sheet{border:0}</style></head><body onload="print()"><div class="sheet">${sheetHTML()}</div></body></html>`)};
-$("bCsv").onclick=()=>{const B=window.__B;const L=[["Funcionário","Função","Entrada","Saída","Intervalo",...B.days.map(x=>x.d+" "+DN[x.wd])]];
- st.team.forEach((p,i)=>L.push([p.n,p.f,p.e,p.o,p.i,...B.rows[i].map(c=>c.v)]));
- saveFile(fname("csv"),"﻿"+L.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n"))};
-form();render();
-const framed=(()=>{try{return window.top!==window.self}catch(e){return true}})();
-const local=location.protocol==="file:"||/claude\.ai|claudeusercontent|anthropic/.test(location.hostname);
-const lockOn=()=>{if(!framed&&!local){$("lock").style.display="flex";document.body.style.overflow="hidden"}};const lockOff=()=>{$("lock").style.display="none";document.body.style.overflow=""};try{if(localStorage.getItem("escala5x2-k")!=="1")lockOn()}catch(e){lockOn()}try{const q=new URLSearchParams(location.search).get("k");if(q&&crypto.subtle){crypto.subtle.digest("SHA-256",new TextEncoder().encode(q)).then(b=>{const x=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("");if(x==="2d180ef453369039bc28947adfb3215dd755772b6108975b00238c57746293b7"){try{localStorage.setItem("escala5x2-k","1")}catch(e){}lockOff();history.replaceState(null,"",location.pathname)}})}}catch(e){}
-if(framed&&document.fullscreenEnabled){$("bFull").hidden=false;$("bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}}
-if(window.claude&&window.claude.use){window.claude.use("downloads").then(d=>{dl=d;if(!d){$("bCsv").hidden=true;$("bHtml").hidden=true}}).catch(()=>{})}
+/* ---------- importação em lote ---------- */
+function parseImp(txt) {
+  const names = new Set(st.team.map((p) => p.n.trim().toLowerCase()).filter(Boolean));
+  return String(txt || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l, k) => {
+    const c = l.split(/\t|;/).map((x) => x.trim());
+    const [n, f = "", s = "", e = "08:00", o = "17:24", i = "60"] = c;
+    const err = [];
+    if (!n) err.push("sem nome");
+    else if (names.has(n.toLowerCase())) err.push("nome repetido");
+    if (s && !/^[FMfm]$/.test(s)) err.push("sexo deve ser F ou M");
+    const hhmm = (t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t);
+    if (!hhmm(e)) err.push("entrada inválida");
+    if (!hhmm(o)) err.push("saída inválida");
+    if (!/^\d+$/.test(i)) err.push("intervalo inválido");
+    if (n) names.add(n.toLowerCase());
+    return { k: k + 1, p: { ...blank(), n, f, s: (s || "M").toUpperCase(), e: e.padStart(5, "0"), o: o.padStart(5, "0"), i: +i || 0 }, err };
+  });
+}
+$("bImpPrev").onclick = () => {
+  const L = parseImp($("imp").value), ok = L.filter((x) => !x.err.length).length;
+  $("impPrev").innerHTML = L.length ? `<table class="ip"><tr><th>Linha</th><th>Nome</th><th>Função</th><th>Sexo</th><th>Horário</th><th>Interv.</th><th>Situação</th></tr>${L.map((x) => `<tr class="${x.err.length ? "bad" : ""}"><td>${x.k}</td><td>${esc(x.p.n)}</td><td>${esc(x.p.f)}</td><td>${x.p.s}</td><td>${esc(x.p.e)}–${esc(x.p.o)}</td><td>${x.p.i}</td><td>${x.err.length ? esc(x.err.join(", ")) : "ok"}</td></tr>`).join("")}</table>` : "<p>Nada para importar.</p>";
+  $("bImpGo").hidden = !ok;
+  $("bImpGo").textContent = `Adicionar ${ok} ${ok > 1 ? "funcionários" : "funcionário"}`;
+};
+$("bImpGo").onclick = () => {
+  const L = parseImp($("imp").value).filter((x) => !x.err.length);
+  L.forEach((x) => st.team.push(x.p));
+  $("imp").value = ""; $("impPrev").innerHTML = `<p>${L.length} adicionados.</p>`; $("bImpGo").hidden = true;
+  form(); render();
+};
+
+/* ---------- folha de impressão e arquivos ---------- */
+function sheetHTML() {
+  const B = window.__B;
+  return `<div class="shd"><img src="${BT}" alt=""><h2>Escala de revezamento mensal</h2></div><div class="meta"><b>Empresa:</b> ${esc(st.nome)} &nbsp;·&nbsp; <b>CNPJ:</b> ${esc(st.cnpj)} &nbsp;·&nbsp; <b>Período:</b> ${per().replace("Escala de ", "")}<br><b>Funcionamento:</b> ${esc(st.func)} &nbsp;·&nbsp; <b>Responsável:</b> ${esc(st.resp)}</div>
+ <table><thead><tr><th>Funcionário</th><th>Função</th><th>Horário</th><th>Interv.</th>${B.days.map((x) => `<th${x.hol ? ' style="background:#8a5a00"' : ""}>${x.d}<br>${x.hol ? "Fer" : DN[x.wd]}</th>`).join("")}<th class="sig">Ciência (assinatura)</th></tr></thead><tbody>
+ ${st.team.map((p, i) => `<tr><td class="l"><b>${esc(p.n)}</b></td><td class="l">${esc(p.f)}</td><td class="l">${esc(p.e)} às ${esc(p.o)}</td><td class="nw">${esc(p.i)} min</td>${B.rows[i].map((c) => `<td class="${c.v === "F" ? "F" : c.v === "FR" ? "FR" : ""}">${esc(c.v)}</td>`).join("")}<td></td></tr>`).join("")}
+ </tbody></table><p style="margin-top:10px">Legenda: T = trabalho · F = folga (repouso semanal remunerado) · FE = férias · AF = afastamento · FR = feriado (empresa fechada)${B.rows.some((r) => r.some((c) => c.v === "?")) ? " · ? = período a classificar" : ""}.${B.days.filter((x) => x.hol).length ? " Feriados: " + B.days.filter((x) => x.hol).map((x) => x.d + " " + esc(x.hol.n)).join(", ") + "." : ""}<br>Escala com 2 repousos semanais remunerados e rodízio de domingos, montada conforme a EC 141/2026 e a Portaria MTE 2.041/2026.</p>
+ <div class="sg"><div>______________________________________<br>${esc(st.resp)} — Responsável pela escala</div><div>Data: ____/____/________</div></div><div class="sfoot">Feito com o Kit Escala 5x2 · BS Costa Assessoria Contábil · muito+ que contabilidade</div>`;
+}
+function sheet() {
+  $("sheet").innerHTML = sheetHTML();
+  const C = window.__B.chk;
+  $("pmsg").textContent = C.iss.length ? "Atenção: a escala ainda tem pontos a corrigir (veja a conferência ao lado da escala)." : C.pend.length || C.warn.length ? "Antes de afixar, leia as observações da conferência." : "";
+}
+$("bPrint").onclick = () => { $("pv").classList.add("on"); sheet(); $("pv").scrollIntoView({ behavior: "smooth" }); };
+$("bClose").onclick = () => $("pv").classList.remove("on");
+$("bDoPrint").onclick = () => { try { window.print(); } catch (e) {} };
+let dl = null;
+const slug = (s) => (s || "empresa").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const fname = (ext) => `escala-${slug(st.nome)}-${st.mes}.${ext}`;
+async function saveFile(name, data) {
+  const type = name.endsWith(".csv") ? "text/csv;charset=utf-8" : name.endsWith(".json") ? "application/json" : "text/html;charset=utf-8";
+  if (!dl) {
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return; } catch (e) {}
+  }
+  try { if (!dl) throw 0; await dl.save({ filename: name, data }); }
+  catch (e) { $("pv").classList.add("on"); sheet(); $("pmsg").textContent = "Não foi possível baixar aqui. Use a versão para impressão."; $("pv").scrollIntoView(); }
+}
+$("bHtml").onclick = () => {
+  const css = [...document.querySelectorAll("style")].map((s) => s.textContent).join("").match(/\.sheet[^}]*}/g).join("");
+  saveFile(fname("html"), `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala ${esc(st.nome)}</title><style>body{font-family:Montserrat,Arial,sans-serif;margin:16px}${css}.sheet{border:0}${PRINT_CSS}</style></head><body onload="print()"><div class="sheet">${sheetHTML()}</div></body></html>`);
+};
+$("bCsv").onclick = () => {
+  const B = window.__B;
+  const L = [["Empresa", st.nome], ["CNPJ", st.cnpj], ["Período", per().replace("Escala de ", "")], [],
+    ["Funcionário", "Função", "Entrada", "Saída", "Intervalo (min)", ...B.days.map((x) => `${br(x.iso)} (${x.hol ? "Feriado" : DN[x.wd]})`)]];
+  st.team.forEach((p, i) => L.push([p.n, p.f, p.e, p.o, p.i, ...B.rows[i].map((c) => c.v)]));
+  L.push([], ["Legenda", "T = trabalho; F = folga; FE = férias; AF = afastamento; FR = feriado com a empresa fechada; ? = período a classificar"]);
+  saveFile(fname("csv"), "﻿" + L.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n"));
+};
+/* ---------- cópia de segurança ---------- */
+$("bBak").onclick = () => saveFile(`copia-escala-${slug(st.nome)}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: "escala5x2", v: 2, salvoEm: new Date().toISOString(), dados: st }, null, 1));
+$("bRes").onclick = () => $("fRes").click();
+$("fRes").onchange = async () => {
+  const f = $("fRes").files[0];
+  $("fRes").value = "";
+  if (!f) return;
+  const fail = (m) => { $("resMsg").textContent = m; };
+  if (f.size > 5e6) return fail("Arquivo grande demais para ser uma cópia do gerador.");
+  let o;
+  try { o = JSON.parse(await f.text()); } catch (e) { return fail("Esse arquivo não é uma cópia do gerador (não é um JSON válido)."); }
+  const d = o && o.app === "escala5x2" ? o.dados : null;
+  if (!d || !Array.isArray(d.team) || d.team.length > 500 || d.team.some((p) => typeof p.n !== "string")) return fail("Esse arquivo não é uma cópia válida do Gerador de Escala 5x2.");
+  const m = migrate(d);
+  if (!m) return fail("Não foi possível ler a cópia.");
+  if (!confirm(`Restaurar a cópia de “${m.s.nome || "sem nome"}”: ${m.s.team.length} funcionários, escala de ${m.s.mes.slice(5)}/${m.s.mes.slice(0, 4)}, salva em ${o.salvoEm ? br(o.salvoEm.slice(0, 10)) : "data desconhecida"}? Os dados atuais deste navegador serão substituídos.`)) return;
+  try { localStorage.setItem(KEY + "-antes-de-restaurar", JSON.stringify(st)); } catch (e) {}
+  st = m.s; notice = ""; form(); render(); fail("Cópia restaurada.");
+};
+const PRINT_CSS = "@page{size:A4 landscape;margin:6mm}.sheet table{min-width:0!important;width:100%;table-layout:auto;font-size:8px}.sheet th,.sheet td{padding:1px;font-size:8px}.sheet td.l{padding:1px 3px}.sheet th.sig{min-width:0;width:70px}.sheet thead{display:table-header-group}.sheet tr{break-inside:avoid}";
+
+form();
+render();
+const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+const local = location.protocol === "file:" || /claude\.ai|claudeusercontent|anthropic/.test(location.hostname);
+const lockOn = () => { if (!framed && !local) { $("lock").style.display = "flex"; document.body.style.overflow = "hidden"; } };
+const lockOff = () => { $("lock").style.display = "none"; document.body.style.overflow = ""; };
+try { if (localStorage.getItem("escala5x2-k") !== "1") lockOn(); } catch (e) { lockOn(); }
+try {
+  const q = new URLSearchParams(location.search).get("k");
+  if (q && crypto.subtle) {
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(q)).then((b) => {
+      const x = [...new Uint8Array(b)].map((v) => v.toString(16).padStart(2, "0")).join("");
+      if (x === "2d180ef453369039bc28947adfb3215dd755772b6108975b00238c57746293b7") { try { localStorage.setItem("escala5x2-k", "1"); } catch (e) {} lockOff(); history.replaceState(null, "", location.pathname); }
+    });
+  }
+} catch (e) {}
+if (framed && document.fullscreenEnabled) {
+  $("bFull").hidden = false;
+  $("bFull").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+}
+if (window.claude && window.claude.use) {
+  window.claude.use("downloads").then((d) => { dl = d; if (!d) { $("bCsv").hidden = true; $("bHtml").hidden = true; $("bBak").hidden = true; } }).catch(() => {});
+}
+
 }
 </script>
 </body>

@@ -482,7 +482,7 @@ $("bCsv").onclick=()=>{const B=window.__B;const L=[["Funcionário","Função","E
 form();render();
 const framed=(()=>{try{return window.top!==window.self}catch(e){return true}})();
 const local=location.protocol==="file:"||/claude\.ai|claudeusercontent|anthropic/.test(location.hostname);
-if(!framed&&!local){$("lock").style.display="flex";document.body.style.overflow="hidden"}
+const lockOn=()=>{if(!framed&&!local){$("lock").style.display="flex";document.body.style.overflow="hidden"}};const lockOff=()=>{$("lock").style.display="none";document.body.style.overflow=""};try{if(localStorage.getItem("escala5x2-k")!=="1")lockOn()}catch(e){lockOn()}try{const q=new URLSearchParams(location.search).get("k");if(q&&crypto.subtle){crypto.subtle.digest("SHA-256",new TextEncoder().encode(q)).then(b=>{const x=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("");if(x==="2d180ef453369039bc28947adfb3215dd755772b6108975b00238c57746293b7"){try{localStorage.setItem("escala5x2-k","1")}catch(e){}lockOff();history.replaceState(null,"",location.pathname)}})}}catch(e){}
 if(framed&&document.fullscreenEnabled){$("bFull").hidden=false;$("bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}}
 if(window.claude&&window.claude.use){window.claude.use("downloads").then(d=>{dl=d;if(!d){$("bCsv").hidden=true;$("bHtml").hidden=true}}).catch(()=>{})}
 }

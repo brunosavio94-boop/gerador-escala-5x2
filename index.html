@@ -260,7 +260,8 @@ table.t thead{display:none}
 @media(max-width:900px){.verdict{position:static}}.per.amb select{border-color:#c98a00;background:#fdf1dc}
 .pers .leg{margin:0;font-size:12px;color:#8a5a00}.pers .padd{font-size:12px;padding:4px 8px;justify-self:start}
 .hrs small{color:var(--mut)}
-.ftag{font-size:11px;color:var(--mut);align-self:center}.ferrow .faut{grid-column:1/-1}
+.ftag{font-size:11px;color:var(--mut);align-self:center}
+.fbox>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.fbox>summary::-webkit-details-marker{display:none}.fbox>summary h3{margin:0;display:inline}.fbox>summary h3::before{content:"▸ ";color:var(--teal)}.fbox[open]>summary h3::before{content:"▾ "}.fbox>summary span{font-size:13px;color:var(--mut)}.ferrow .faut{grid-column:1/-1}
 .bak{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}.bak span{font-size:13px;color:var(--mut)}
 .imp{margin-top:14px}.imp summary{cursor:pointer;font-weight:600}.imp textarea{width:100%;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px}
 table.ip{border-collapse:collapse;font-size:13px;margin-top:8px}table.ip td,table.ip th{border:1px solid var(--line);padding:3px 6px}table.ip tr.bad td{color:var(--bad)}
@@ -273,12 +274,12 @@ table.ip{border-collapse:collapse;font-size:13px;margin-top:8px}table.ip td,tabl
   <button id="bPair" type="button" style="margin-top:8px">+ Dupla</button>
 </div></div></section>
 
-<section class="band forms" style="padding-top:0"><div class="wrap"><div class="card">
-  <h3>Feriados</h3>
-  <p style="font-size:13px;color:var(--mut);margin:-4px 0 12px">Os feriados nacionais já estão cadastrados. Inclua os do seu estado e do seu município (padroeiro, aniversário da cidade). Em feriado com a empresa fechada ninguém é escalado, e o feriado não conta como uma das 2 folgas da semana.</p>
+<section class="band forms" style="padding-top:0"><div class="wrap"><details class="card fbox" id="ferBox">
+  <summary><h3>Feriados</h3><span id="ferSum"></span></summary>
+  <p style="font-size:13px;color:var(--mut);margin:8px 0 12px">Os feriados nacionais já estão cadastrados. Inclua os do seu estado e do seu município (padroeiro, aniversário da cidade). Em feriado com a empresa fechada ninguém é escalado, e o feriado não conta como uma das 2 folgas da semana.</p>
   <div id="fers"></div>
   <button id="bFer" type="button" style="margin-top:8px">+ Feriado estadual ou municipal</button>
-</div></div></section>
+</details></div></section>
 
 <section class="band pv" id="pv"><div class="wrap">
   <div class="pvbar">
@@ -917,7 +918,16 @@ function fersForm() {
   <button class="x" type="button" data-fdel="${k}" aria-label="Remover feriado" style="border-color:var(--line);color:var(--mut)">✕</button>
   <span class="ftag">${f.tipo === "nac" ? "Nacional" : "Estadual ou municipal"}</span>${f.abre === "1" ? `<select class="faut" data-fer="${k}" data-fk="aut" aria-label="Autorização para abrir"><option value="0" ${f.aut !== "1" ? "selected" : ""}>Autorização para abrir: a confirmar</option><option value="1" ${f.aut === "1" ? "selected" : ""}>Autorização confirmada (convenção e lei municipal)</option></select>` : ""}</div>`).join("") +
     `<p style="font-size:12px;color:var(--mut);margin:4px 0 0">Feriados fora do mês escolhido aparecem mais claros. Nacionais cadastrados de ${SUP[0]} a ${SUP[SUP.length - 1]}.</p>`;
+  const ds = new Set(month().map((x) => x.iso)), noMes = st.fer.filter((f) => ds.has(f.d));
+  const abertos = noMes.filter((f) => f.abre === "1" && f.aut !== "1").length;
+  $("ferSum").textContent = (noMes.length ? `${noMes.length} no período: ${noMes.map((f) => brs(f.d) + " " + (f.n || "Feriado")).join(", ")}` : "Nenhum feriado no período") + (abertos ? ` · ${abertos} aberto${abertos > 1 ? "s" : ""} sem autorização confirmada` : "");
 }
+setTimeout(() => {
+  const fb = $("ferBox");
+  if (!fb) return;
+  try { fb.open = localStorage.getItem("escala5x2-fer") === "1"; } catch (e) {}
+  fb.addEventListener("toggle", () => { try { localStorage.setItem("escala5x2-fer", fb.open ? "1" : ""); } catch (e) {} });
+}, 0);
 function opts(v, autoOpt) {
   return (autoOpt ? `<option value="">Automático</option>` : "") + DN.slice(0, 6).map((d, i) => `<option value="${i}" ${String(v) === String(i) ? "selected" : ""}>${d}</option>`).join("");
 }
